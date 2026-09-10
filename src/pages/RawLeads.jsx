@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Upload, Plus, FileText, User, Users, Mail, Phone, Tag, Save, X, CheckCircle, AlertCircle, Edit2, Trash2, Activity, Loader2, Search } from 'lucide-react';
+import { Upload, Plus, FileText, User, Users, Mail, Phone, Tag, Save, X, CheckCircle, AlertCircle, Edit2, Trash2, Activity, Loader2, Search, Download, FileSpreadsheet } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import axios from 'axios';
 import AdminFilterBar from '../components/AdminFilterBar';
+import { API_BASE_URL } from '../config/api';
 
 export default function RawLeads() {
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
@@ -54,7 +55,7 @@ export default function RawLeads() {
   const fetchLeads = async () => {
     try {
       setIsLoading(true);
-      const url = selectedAdminId ? `http://127.0.0.1:8000/api/raw-leads?user_id=${selectedAdminId}` : 'http://127.0.0.1:8000/api/raw-leads';
+      const url = selectedAdminId ? `${API_BASE_URL}/raw-leads?user_id=${selectedAdminId}` : `${API_BASE_URL}/raw-leads`;
       const res = await axios.get(url);
       setLeads(Array.isArray(res.data) ? res.data.reverse() : []);
     } catch (err) {
@@ -69,9 +70,9 @@ export default function RawLeads() {
     
     try {
       if (editingId) {
-        await axios.put(`http://127.0.0.1:8000/api/raw-leads/${editingId}`, formData);
+        await axios.put(`${API_BASE_URL}/raw-leads/${editingId}`, formData);
       } else {
-        await axios.post('http://127.0.0.1:8000/api/raw-leads', {
+        await axios.post(`${API_BASE_URL}/raw-leads`, {
           ...formData,
           dateAdded: new Date().toLocaleDateString()
         });
@@ -108,7 +109,7 @@ export default function RawLeads() {
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this lead?')) {
       try {
-        await axios.delete(`http://127.0.0.1:8000/api/raw-leads/${id}`);
+        await axios.delete(`${API_BASE_URL}/raw-leads/${id}`);
         setLeads(leads.filter(l => l.id !== id));
         const newSelected = new Set(selectedLeads);
         if (newSelected.has(id)) {
@@ -144,7 +145,7 @@ export default function RawLeads() {
   const handleBulkDelete = async () => {
     if (window.confirm(`Are you sure you want to delete ${selectedLeads.size} leads?`)) {
       try {
-        await axios.post('http://127.0.0.1:8000/api/raw-leads/bulk-delete', { ids: Array.from(selectedLeads) });
+        await axios.post(`${API_BASE_URL}/raw-leads/bulk-delete`, { ids: Array.from(selectedLeads) });
         setSelectedLeads(new Set());
         await fetchLeads();
       } catch (err) {
@@ -188,8 +189,8 @@ export default function RawLeads() {
         notes: notesArray
       };
 
-      await axios.post('http://127.0.0.1:8000/api/leads', payload);
-      await axios.delete(`http://127.0.0.1:8000/api/raw-leads/${leadId}`);
+      await axios.post(`${API_BASE_URL}/leads`, payload);
+      await axios.delete(`${API_BASE_URL}/raw-leads/${leadId}`);
       
       // Remove from table
       setLeads(leads.filter(l => l.id !== leadId));
@@ -207,7 +208,7 @@ export default function RawLeads() {
 
   const handleNoteChange = async (leadId, newNote) => {
     try {
-      await axios.put(`http://127.0.0.1:8000/api/raw-leads/${leadId}`, { notes: newNote });
+      await axios.put(`${API_BASE_URL}/raw-leads/${leadId}`, { notes: newNote });
       setLeads(leads.map(l => l.id === leadId ? { ...l, notes: newNote } : l));
     } catch (err) {
       console.error('Error updating note:', err);
@@ -264,7 +265,7 @@ export default function RawLeads() {
         }
         
         try {
-          await Promise.all(parsedLeads.map(lead => axios.post('http://127.0.0.1:8000/api/raw-leads', lead)));
+          await Promise.all(parsedLeads.map(lead => axios.post(`${API_BASE_URL}/raw-leads`, lead)));
           await fetchLeads();
           
           setIsSuccess(true);
@@ -316,6 +317,41 @@ export default function RawLeads() {
     }
   };
 
+  const handleDownloadSampleExcel = (e) => {
+    if (e) e.stopPropagation();
+    const sampleData = [
+      {
+        'Name': 'John Doe',
+        'Email': 'john.doe@example.com',
+        'Phone': '+1 234 567 8901',
+        'Source': 'Website'
+      },
+      {
+        'Name': 'Jane Smith',
+        'Email': 'jane.smith@example.com',
+        'Phone': '+91 9876543210',
+        'Source': 'Colleges'
+      },
+      {
+        'Name': 'Alex Johnson',
+        'Email': 'alex.j@example.com',
+        'Phone': '+44 7123 456789',
+        'Source': 'Social Media'
+      }
+    ];
+
+    const ws = XLSX.utils.json_to_sheet(sampleData);
+    ws['!cols'] = [
+      { wch: 20 },
+      { wch: 28 },
+      { wch: 20 },
+      { wch: 18 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Raw Leads Sample');
+    XLSX.writeFile(wb, 'raw_leads_demo_template.xlsx');
+  };
+
   const filteredLeads = leads.filter(lead => {
     const matchesSearch = (lead.name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) || 
                           (lead.email?.toLowerCase().includes(searchQuery.toLowerCase()) || false) || 
@@ -337,7 +373,7 @@ export default function RawLeads() {
         <h2 style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-main)', margin: 0 }}>Add Raw Leads</h2>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '2rem' }}>
+      <div className="raw-leads-grid" style={{ display: 'grid', gap: '2rem' }}>
         
         {/* Left Column - Input Actions */}
         <div>
@@ -470,16 +506,62 @@ export default function RawLeads() {
               </div>
             </form>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              {/* Demo Excel Template Download Card */}
+              <div 
+                style={{ 
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center', 
+                  backgroundColor: '#eff6ff', 
+                  border: '1px solid #bfdbfe', 
+                  padding: '0.85rem 1rem', 
+                  borderRadius: '10px' 
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div style={{ backgroundColor: '#dbeafe', padding: '0.45rem', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <FileSpreadsheet size={20} color="#1d4ed8" />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#1e3a8a' }}>Demo Excel Template</div>
+                    <div style={{ fontSize: '0.75rem', color: '#3b82f6' }}>Pre-formatted sample for easy upload</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDownloadSampleExcel}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    padding: '0.45rem 0.9rem',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    color: 'white',
+                    backgroundColor: '#2563eb',
+                    border: 'none',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    boxShadow: '0 1px 3px rgba(37,99,235,0.2)'
+                  }}
+                  onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#1d4ed8'}
+                  onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#2563eb'}
+                >
+                  <Download size={14} /> Download Demo
+                </button>
+              </div>
+
               <div 
                 style={{ 
                   border: isDragOver ? '2px dashed var(--primary-main)' : '2px dashed var(--border-color)', 
                   borderRadius: '12px', 
-                  padding: '2.5rem 1.5rem', 
-                  textAlign: 'center',
-                  backgroundColor: isDragOver ? 'rgba(59, 130, 246, 0.05)' : 'var(--bg-secondary)',
-                  cursor: isImporting ? 'default' : 'pointer',
-                  transition: 'all 0.2s'
+                  padding: '2.25rem 1.5rem', 
+                  textAlign: 'center', 
+                  backgroundColor: isDragOver ? 'rgba(59, 130, 246, 0.05)' : 'var(--bg-secondary)', 
+                  cursor: isImporting ? 'default' : 'pointer', 
+                  transition: 'all 0.2s' 
                 }}
                 onClick={() => !isImporting && fileInputRef.current?.click()}
                 onDragOver={handleDragOver}
@@ -498,25 +580,26 @@ export default function RawLeads() {
                   </div>
                 ) : (
                   <>
-                    <FileText size={40} color="var(--primary-main)" style={{ margin: '0 auto 1rem', opacity: 0.8 }} />
-                    <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.5rem' }}>Upload Excel File</h3>
+                    <FileText size={38} color="var(--primary-main)" style={{ margin: '0 auto 0.75rem', opacity: 0.85 }} />
+                    <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.35rem' }}>Upload Excel File</h3>
                     <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', margin: 0 }}>Click to browse or drag and drop</p>
-                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Supports .xlsx, .xls, .csv</p>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Supports .xlsx, .xls, .csv</p>
                 
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  onChange={handleFileUpload} 
-                  accept=".xlsx, .xls, .csv" 
-                  style={{ display: 'none' }} 
-                  disabled={isImporting}
-                />
+                    <input 
+                      type="file" 
+                      ref={fileInputRef} 
+                      onChange={handleFileUpload} 
+                      accept=".xlsx, .xls, .csv" 
+                      style={{ display: 'none' }} 
+                      disabled={isImporting}
+                    />
                   </>
                 )}
               </div>
               
-              <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)', backgroundColor: 'var(--bg-secondary)', padding: '1rem', borderRadius: '8px' }}>
-                <strong>Tip:</strong> Ensure your Excel file has a header row. We will try to automatically match columns named <code>Name</code>, <code>Email</code>, <code>Phone</code>, and <code>Source</code>.
+              <div style={{ fontSize: '0.825rem', color: 'var(--text-muted)', backgroundColor: 'var(--bg-secondary)', padding: '0.9rem 1rem', borderRadius: '8px', border: '1px solid var(--border-color)', lineHeight: 1.5 }}>
+                <div style={{ fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.25rem' }}>Format Guidelines:</div>
+                Ensure your file includes columns named <code>Name</code>, <code>Email</code>, <code>Phone</code>, and <code>Source</code> in the first row. You can download the demo file above as a template.
               </div>
             </div>
           )}

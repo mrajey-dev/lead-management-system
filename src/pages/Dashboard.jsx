@@ -22,8 +22,9 @@ import {
   PieChart, Pie, Cell, Legend, BarChart, Bar
 } from 'recharts';
 import AdminFilterBar from '../components/AdminFilterBar';
+import { API_BASE_URL } from '../config/api';
 
-const API_URL = 'http://127.0.0.1:8000/api/dashboard/stats';
+const API_URL = `${API_BASE_URL}/dashboard/stats`;
 
 // Static fallback data for initial render to prevent crashes before load
 const defaultLeadTrendData = [
@@ -101,7 +102,7 @@ export default function Dashboard() {
     const fetchEnrollments = async () => {
       setIsEnrollmentLoading(true);
       try {
-        let url = `http://127.0.0.1:8000/api/dashboard/enrollments?period=${enrollmentPeriod}`;
+        let url = `${API_BASE_URL}/dashboard/enrollments?period=${enrollmentPeriod}`;
         if (selectedAdminId) url += `&user_id=${selectedAdminId}`;
         const response = await axios.get(url);
         setEnrollmentData(response.data);
@@ -128,15 +129,8 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard-wrapper">
-      {isSuperAdmin && (
-        <AdminFilterBar
-          selectedAdminId={selectedAdminId}
-          onChange={setSelectedAdminId}
-        />
-      )}
-
       {/* Stats Row */}
-      <div className="stats-row" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+      <div className="stats-row">
         {/* Card 1: Dark Green (Students) */}
         <div className="stat-card-modern dark-green" onClick={() => navigate('/students')} style={{ cursor: 'pointer' }}>
           <div className="stat-card-header">
@@ -210,14 +204,21 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {isSuperAdmin && (
+        <AdminFilterBar
+          selectedAdminId={selectedAdminId}
+          onChange={setSelectedAdminId}
+        />
+      )}
+
       {/* NEW: Student Enrollments Interactive Section */}
       <div className="card" style={{ marginBottom: '1.5rem', padding: '1.5rem' }}>
-        <div className="card-header" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="card-header responsive-card-header" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <h3 className="card-title" style={{ fontSize: '1.25rem', marginBottom: '0.25rem' }}>Student Enrollments</h3>
             <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>New students registered</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+          <div className="enrollment-controls" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', backgroundColor: '#f1f5f9', padding: '0.25rem', borderRadius: '8px' }}>
               {['1m', '3m', '6m', '1y'].map((period) => (
                 <button

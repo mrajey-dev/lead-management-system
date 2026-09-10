@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Lock, User, ArrowRight, Eye, EyeOff, GraduationCap, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState('');
@@ -17,7 +18,7 @@ export default function Login({ onLogin }) {
     setError('');
 
     try {
-      const response = await axios.post('http://127.0.0.1:8000/api/login', {
+      const response = await axios.post(`${API_BASE_URL}/login`, {
         username,
         password
       });

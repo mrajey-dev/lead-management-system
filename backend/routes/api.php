@@ -11,6 +11,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RawLeadController;
 use App\Http\Controllers\AdminUserController;
 
+Route::get('/login', function () {
+    return response()->json(['message' => 'Unauthenticated.'], 401);
+})->name('login');
+
 Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {

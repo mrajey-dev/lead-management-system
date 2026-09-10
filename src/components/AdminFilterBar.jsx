@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Filter, X, ShieldCheck } from 'lucide-react';
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 
 export default function AdminFilterBar({ selectedAdminId, onChange }) {
   const [admins, setAdmins] = useState([]);
@@ -13,7 +14,7 @@ export default function AdminFilterBar({ selectedAdminId, onChange }) {
   const fetchAdmins = async () => {
     try {
       setIsLoading(true);
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/users-list');
+      const res = await axios.get(`${API_BASE_URL}/admin/users-list`);
       setAdmins(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error('Failed to fetch admin list for filter:', err);

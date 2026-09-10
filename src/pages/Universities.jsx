@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, X, Briefcase, Search, Loader2, Building, Globe, Calendar, Percent, Users, Layout, MapPin, Link2, CheckCircle, AlignLeft, Info } from 'lucide-react';
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 
-const API_URL = 'http://127.0.0.1:8000/api/universities';
+const API_URL = `${API_BASE_URL}/universities`;
 
 export default function Universities() {
   const [universities, setUniversities] = useState([]);

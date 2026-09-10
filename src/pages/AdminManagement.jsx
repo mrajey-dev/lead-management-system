@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 import {
   Users,
   UserPlus,
@@ -53,7 +54,7 @@ export default function AdminManagement() {
   const fetchAdmins = async () => {
     try {
       setIsLoading(true);
-      const res = await axios.get('http://127.0.0.1:8000/api/admin/users');
+      const res = await axios.get(`${API_BASE_URL}/admin/users`);
       setAdmins(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error('Error fetching admins:', err);
@@ -134,10 +135,10 @@ export default function AdminManagement() {
         if (formData.password) {
           payload.password = formData.password;
         }
-        await axios.put(`http://127.0.0.1:8000/api/admin/users/${editingAdmin.id}`, payload);
+        await axios.put(`${API_BASE_URL}/admin/users/${editingAdmin.id}`, payload);
         showNotification('success', `Admin "${formData.name}" updated successfully.`);
       } else {
-        await axios.post('http://127.0.0.1:8000/api/admin/users', {
+        await axios.post(`${API_BASE_URL}/admin/users`, {
           name: formData.name,
           username: formData.username,
           email: formData.email,
@@ -171,7 +172,7 @@ export default function AdminManagement() {
 
     if (window.confirm(`Are you sure you want to delete admin "${admin.name}" (@${admin.username})? This action cannot be undone.`)) {
       try {
-        await axios.delete(`http://127.0.0.1:8000/api/admin/users/${admin.id}`);
+        await axios.delete(`${API_BASE_URL}/admin/users/${admin.id}`);
         showNotification('success', `Admin "${admin.name}" deleted.`);
         fetchAdmins();
       } catch (err) {

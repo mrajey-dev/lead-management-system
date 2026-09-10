@@ -21,8 +21,9 @@ import { MoreHorizontal, Calendar, BookOpen, X, MessageSquare, Plus, Edit2, Tras
 import axios from 'axios';
 import StudentFormModal from '../components/StudentFormModal';
 import AdminFilterBar from '../components/AdminFilterBar';
+import { API_BASE_URL } from '../config/api';
 
-const API_URL = 'http://127.0.0.1:8000/api/leads';
+const API_URL = `${API_BASE_URL}/leads`;
 
 const COLUMNS = {
   hot: { title: 'Hot Leads', color: '#ff4500' },

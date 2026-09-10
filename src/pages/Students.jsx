@@ -4,8 +4,9 @@ import { Plus, Edit2, Trash2, X, User, Search, Loader2, Mail, Phone, MapPin, Act
 import axios from 'axios';
 import StudentFormModal from '../components/StudentFormModal';
 import AdminFilterBar from '../components/AdminFilterBar';
+import { API_BASE_URL, STORAGE_BASE_URL } from '../config/api';
 
-const BASE_API_URL = 'http://127.0.0.1:8000/api';
+const BASE_API_URL = API_BASE_URL;
 
 export default function Students({ isApplicationsPage = false }) {
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
@@ -633,7 +634,7 @@ export default function Students({ isApplicationsPage = false }) {
                           <FileText size={20} color="var(--primary-main)" />
                           <span style={{ fontWeight: 500, color: 'var(--text-main)' }}>{doc.document_name}</span>
                         </div>
-                        <a href={`http://127.0.0.1:8000/storage/${doc.file_path}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--primary-main)', textDecoration: 'none', fontSize: '0.875rem', fontWeight: 500 }}>
+                        <a href={`${STORAGE_BASE_URL}/${doc.file_path}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--primary-main)', textDecoration: 'none', fontSize: '0.875rem', fontWeight: 500 }}>
                           <Download size={16} /> View/Download
                         </a>
                       </div>

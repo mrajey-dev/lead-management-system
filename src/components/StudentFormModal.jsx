@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { X, User, Plus, FileText, Download, Trash2, Loader2 } from 'lucide-react';
 import axios from 'axios';
+import { API_BASE_URL, STORAGE_BASE_URL } from '../config/api';
 
-const API_URL = 'http://127.0.0.1:8000/api/students';
+const API_URL = `${API_BASE_URL}/students`;
 const maxDob = new Date();
 maxDob.setFullYear(maxDob.getFullYear() - 18);
 const maxDobString = maxDob.toISOString().split('T')[0];
@@ -391,7 +392,7 @@ export default function StudentFormModal({ student = null, isEditing = false, on
                           <div style={{ flex: 1, marginLeft: '0.5rem', fontSize: '0.9rem', fontWeight: 500 }}>
                             {doc.document_name}
                           </div>
-                          <a href={`http://127.0.0.1:8000/storage/${doc.file_path}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--primary-main)', textDecoration: 'none', fontSize: '0.875rem', fontWeight: 500, marginRight: '1rem' }}>
+                          <a href={`${STORAGE_BASE_URL}/${doc.file_path}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--primary-main)', textDecoration: 'none', fontSize: '0.875rem', fontWeight: 500, marginRight: '1rem' }}>
                             <Download size={16} />
                           </a>
                           <button type="button" onClick={() => handleDeleteExistingDocument(doc.id)} disabled={deletingDocId === doc.id} style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', color: '#ef4444', cursor: 'pointer', padding: '0.4rem', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
