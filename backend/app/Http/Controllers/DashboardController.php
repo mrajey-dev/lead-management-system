@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Student;
-use App\Models\Course;
-use App\Models\University;
+use App\Models\Client;
+use App\Models\Product;
+use App\Models\Plant;
 use App\Models\Lead;
 use App\Models\RawLead;
 use Illuminate\Support\Facades\DB;
@@ -32,13 +32,13 @@ class DashboardController extends Controller
             return $query;
         };
 
-        $totalStudents = $applyUserScope(Student::query())->count();
-        $totalCourses = Course::count();
-        $totalUniversities = University::count();
+        $totalClients = $applyUserScope(Client::query())->count();
+        $totalProducts = Product::count();
+        $totalPlants = Plant::count();
         $totalLeads = $applyUserScope(Lead::query())->count();
         $totalRawLeads = $applyUserScope(RawLead::query())->count();
 
-        $activeApplications = $applyUserScope(Student::whereIn('status', ['Pending', 'Active']))->count();
+        $activeApplications = $applyUserScope(Client::whereIn('status', ['Pending', 'Active']))->count();
 
         $successRate = 94;
 
@@ -51,7 +51,7 @@ class DashboardController extends Controller
             $queryCurrent = $modelClass::where('created_at', '>=', $currentMonthStart);
             $queryLast = $modelClass::whereBetween('created_at', [$lastMonthStart, $lastMonthEnd]);
 
-            if ($targetUserId && in_array($modelClass, [Student::class, Lead::class, RawLead::class])) {
+            if ($targetUserId && in_array($modelClass, [Client::class, Lead::class, RawLead::class])) {
                 $queryCurrent->where('user_id', $targetUserId);
                 $queryLast->where('user_id', $targetUserId);
             }
@@ -69,9 +69,11 @@ class DashboardController extends Controller
         };
 
         $growth = [
-            'students' => $calculateGrowth(Student::class),
-            'applications' => $calculateGrowth(Student::class, function ($q) { $q->whereIn('status', ['Pending', 'Active']); }),
-            'courses' => $calculateGrowth(Course::class),
+            'clients' => $calculateGrowth(Client::class),
+            'students' => $calculateGrowth(Client::class),
+            'applications' => $calculateGrowth(Client::class, function ($q) { $q->whereIn('status', ['Pending', 'Active']); }),
+            'products' => $calculateGrowth(Product::class),
+            'courses' => $calculateGrowth(Product::class),
             'leads' => $calculateGrowth(Lead::class),
             'raw_leads' => $calculateGrowth(RawLead::class),
         ];
@@ -125,13 +127,13 @@ class DashboardController extends Controller
         $recentLeads = $recentLeadsQuery->take(6)->get(['id', 'user_id', 'name', 'type', 'created_at']);
 
         // 5. Revenue Model
-        $studentsWithCourses = $applyUserScope(Student::query())->get();
+        $clientsWithProducts = $applyUserScope(Client::query())->get();
         $leadsQuery = Lead::query();
         if ($targetUserId) {
             $leadsQuery->where('user_id', $targetUserId);
         }
         $allLeadsByEmail = $leadsQuery->get()->keyBy('email');
-        $allCoursesByName = Course::all()->keyBy('name');
+        $allProductsByName = Product::all()->keyBy('name');
 
         $totalRevenue = 0;
         $revenueByLeadTypeData = [
@@ -142,22 +144,22 @@ class DashboardController extends Controller
             'dead' => 0,
         ];
 
-        foreach ($studentsWithCourses as $student) {
-            $lead = $allLeadsByEmail->get($student->email);
+        foreach ($clientsWithProducts as $client) {
+            $lead = $allLeadsByEmail->get($client->email);
             if (!$lead) continue;
 
-            $courseName = $student->preferred_course ?: $student->program;
-            $course = $allCoursesByName->get($courseName);
+            $productName = $client->preferred_course ?: $client->program;
+            $product = $allProductsByName->get($productName);
 
-            if (!$course && $courseName) {
-                $course = $allCoursesByName->first(function ($c) use ($courseName) {
-                    return stripos($courseName, $c->name) !== false || stripos($c->name, $courseName) !== false;
+            if (!$product && $productName) {
+                $product = $allProductsByName->first(function ($c) use ($productName) {
+                    return stripos($productName, $c->name) !== false || stripos($c->name, $productName) !== false;
                 });
             }
 
-            if (!$course) continue;
+            if (!$product) continue;
 
-            $feeStr = preg_replace('/[^0-9]/', '', $course->fee);
+            $feeStr = preg_replace('/[^0-9]/', '', $product->fee);
             $feeAmount = (int) $feeStr;
 
             $type = strtolower($lead->type);
@@ -196,67 +198,70 @@ class DashboardController extends Controller
             ];
         });
 
-        // 6. Top Universities
-        $topUniversitiesQuery = Student::whereNotNull('preferred_college')
+        // 6. Top Plants & Facilities
+        $topPlantsQuery = Client::whereNotNull('preferred_college')
             ->select('preferred_college as name', DB::raw('count(*) as count'));
         if ($targetUserId) {
-            $topUniversitiesQuery->where('user_id', $targetUserId);
+            $topPlantsQuery->where('user_id', $targetUserId);
         }
-        $topUniversities = $topUniversitiesQuery
+        $topPlants = $topPlantsQuery
             ->groupBy('preferred_college')
             ->orderByDesc('count')
             ->take(5)
             ->get();
 
-        $topUniversitiesData = [];
-        $allUniversitiesByName = University::all()->keyBy('name');
-        foreach ($topUniversities as $tu) {
-            $uni = $allUniversitiesByName->get($tu->name);
-            if (!$uni) {
-                $uni = $allUniversitiesByName->first(function ($u) use ($tu) {
-                    return stripos($tu->name, $u->name) !== false || stripos($u->name, $tu->name) !== false;
+        $topPlantsData = [];
+        $allPlantsByName = Plant::all()->keyBy('name');
+        foreach ($topPlants as $tp) {
+            $plant = $allPlantsByName->get($tp->name);
+            if (!$plant) {
+                $plant = $allPlantsByName->first(function ($u) use ($tp) {
+                    return stripos($tp->name, $u->name) !== false || stripos($u->name, $tp->name) !== false;
                 });
             }
-            $topUniversitiesData[] = [
-                'name' => $uni ? $uni->name : $tu->name,
-                'country' => $uni->country ?? 'Unknown',
-                'count' => $tu->count,
+            $topPlantsData[] = [
+                'name' => $plant ? $plant->name : $tp->name,
+                'country' => $plant->country ?? 'India',
+                'count' => $tp->count,
             ];
         }
 
-        // 7. Top Courses
-        $topCoursesQuery = Student::whereNotNull('preferred_course')
+        // 7. Top Products
+        $topProductsQuery = Client::whereNotNull('preferred_course')
             ->select('preferred_course as name', DB::raw('count(*) as count'));
         if ($targetUserId) {
-            $topCoursesQuery->where('user_id', $targetUserId);
+            $topProductsQuery->where('user_id', $targetUserId);
         }
-        $topCourses = $topCoursesQuery
+        $topProducts = $topProductsQuery
             ->groupBy('preferred_course')
             ->orderByDesc('count')
             ->take(5)
             ->get();
 
-        $topCoursesData = [];
-        foreach ($topCourses as $tc) {
-            $course = $allCoursesByName->get($tc->name);
-            if (!$course) {
-                $course = $allCoursesByName->first(function ($c) use ($tc) {
+        $topProductsData = [];
+        foreach ($topProducts as $tc) {
+            $product = $allProductsByName->get($tc->name);
+            if (!$product) {
+                $product = $allProductsByName->first(function ($c) use ($tc) {
                     return stripos($tc->name, $c->name) !== false || stripos($c->name, $tc->name) !== false;
                 });
             }
-            $topCoursesData[] = [
-                'name' => $course ? $course->name : $tc->name,
-                'university' => $course->university ?? 'Unknown',
-                'fee' => $course->fee ?? '0',
+            $topProductsData[] = [
+                'name' => $product ? $product->name : $tc->name,
+                'university' => $product->university ?? 'Shri Datta Heavy Unit',
+                'fee' => $product->fee ?? '0',
                 'count' => $tc->count,
             ];
         }
 
         return response()->json([
-            'total_students' => $totalStudents,
+            'total_clients' => $totalClients,
+            'total_students' => $totalClients,
             'active_applications' => $activeApplications,
-            'partner_universities' => $totalUniversities,
-            'courses_offered' => $totalCourses,
+            'partner_universities' => $totalPlants,
+            'total_plants' => $totalPlants,
+            'courses_offered' => $totalProducts,
+            'total_products' => $totalProducts,
             'total_leads' => $totalLeads,
             'total_raw_leads' => $totalRawLeads,
             'success_rate' => $successRate,
@@ -266,15 +271,19 @@ class DashboardController extends Controller
             'total_revenue' => $totalRevenue,
             'revenue_by_lead_type' => $revenueByLeadType,
             'spark_data' => [
-                'universities' => $generateSpark($totalUniversities),
+                'plants' => $generateSpark($totalPlants),
+                'universities' => $generateSpark($totalPlants),
                 'applications' => $generateSpark($activeApplications),
-                'students' => $generateSpark($totalStudents),
+                'clients' => $generateSpark($totalClients),
+                'students' => $generateSpark($totalClients),
                 'leads' => $generateSpark($totalLeads),
                 'raw_leads' => $generateSpark($totalRawLeads),
             ],
             'growth' => $growth,
-            'top_universities' => $topUniversitiesData,
-            'top_courses' => $topCoursesData
+            'top_universities' => $topPlantsData,
+            'top_plants' => $topPlantsData,
+            'top_courses' => $topProductsData,
+            'top_products' => $topProductsData
         ]);
     }
 
@@ -313,11 +322,11 @@ class DashboardController extends Controller
                 break;
         }
 
-        $studentsQuery = Student::query();
+        $clientsQuery = Client::query();
         if ($targetUserId) {
-            $studentsQuery->where('user_id', $targetUserId);
+            $clientsQuery->where('user_id', $targetUserId);
         }
-        $students = $studentsQuery->get();
+        $students = $clientsQuery->get();
 
         $currentEnrollments = 0;
         $previousEnrollments = 0;

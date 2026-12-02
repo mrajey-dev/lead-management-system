@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, X, BookOpen, Search, Loader2, Wallet, GraduationCap, Building2, Calendar, AlignLeft, CheckCircle, FileText, Activity } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Package, Search, Loader2, Layers, Wrench, ShieldCheck, Clock, AlignLeft, CheckCircle, FileText, IndianRupee } from 'lucide-react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api';
 
-const API_URL = `${API_BASE_URL}/courses`;
+const API_URL = `${API_BASE_URL}/products`;
 
 export default function Courses() {
   const [courses, setCourses] = useState([]);
@@ -14,7 +14,7 @@ export default function Courses() {
   const [editingCourse, setEditingCourse] = useState(null);
   
   const defaultForm = { 
-    name: '', university: '', level: 'Undergrad', description: '', status: 'Active',
+    name: '', university: '', level: 'Pressure Vessels', description: '', status: 'Active',
     duration: '', intake_months: '', fee: '', application_fee: '', currency: '₹',
     min_gpa_percentage: '', english_req: ''
   };
@@ -32,7 +32,7 @@ export default function Courses() {
       const res = await axios.get(API_URL);
       setCourses(res.data);
     } catch (error) {
-      console.error("Error fetching courses:", error);
+      console.error("Error fetching products:", error);
     } finally {
       setIsLoading(false);
     }
@@ -63,28 +63,35 @@ export default function Courses() {
     e.preventDefault();
     try {
       setIsSubmitting(true);
+      const payload = { ...formData };
+      delete payload.user;
+      delete payload.created_at;
+      delete payload.updated_at;
+
       if (editingCourse) {
-        await axios.put(`${API_URL}/${editingCourse.id}`, formData);
+        await axios.put(`${API_URL}/${editingCourse.id}`, payload);
       } else {
-        await axios.post(API_URL, formData);
+        await axios.post(API_URL, payload);
       }
       fetchCourses();
       handleCloseModal();
     } catch (error) {
-      console.error('Error saving course:', error);
+      console.error('Error saving product:', error);
+      alert(error.response?.data?.message || 'Failed to save product');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this course?')) {
+    if (window.confirm('Are you sure you want to delete this product from the catalog?')) {
       try {
         setDeletingId(id);
         await axios.delete(`${API_URL}/${id}`);
         fetchCourses();
       } catch (error) {
-        console.error('Error deleting course:', error);
+        console.error('Error deleting product:', error);
+        alert(error.response?.data?.message || 'Failed to delete product');
       } finally {
         setDeletingId(null);
       }
@@ -93,15 +100,16 @@ export default function Courses() {
 
   const getStatusBadge = (status) => {
     switch (status) {
-      case 'Active': return <span className="stat-badge positive">Active</span>;
-      case 'Inactive': return <span className="stat-badge" style={{ backgroundColor: '#f1f5f9', color: '#64748b' }}>Inactive</span>;
+      case 'Active': return <span className="stat-badge positive">Available</span>;
+      case 'Inactive': return <span className="stat-badge" style={{ backgroundColor: '#f1f5f9', color: '#64748b' }}>Discontinued</span>;
       default: return <span className="stat-badge">{status}</span>;
     }
   };
 
   const filteredCourses = courses.filter(course => 
-    course.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    course.university.toLowerCase().includes(searchTerm.toLowerCase())
+    course.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    course.university?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    course.level?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -112,13 +120,13 @@ export default function Courses() {
           <input 
             type="text" 
             className="search-input" 
-            placeholder="Search courses..." 
+            placeholder="Search products, SKU, categories..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
         <button className="primary-btn" onClick={() => handleOpenModal()} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Plus size={18} /> Add New Course
+          <Plus size={18} /> Add New Product
         </button>
       </div>
       
@@ -126,15 +134,15 @@ export default function Courses() {
         <table className="data-table" style={{ whiteSpace: 'nowrap' }}>
           <thead>
             <tr>
-              <th>Course Name</th>
-              <th>University</th>
-              <th>Level</th>
-              <th>Duration</th>
-              <th>Intakes</th>
-              <th>Tuition Fee</th>
-              <th>App Fee</th>
-              <th>Min GPA</th>
-              <th>English Req</th>
+              <th>Product Name</th>
+              <th>SKU / Model</th>
+              <th>Category</th>
+              <th>Material Grade</th>
+              <th>Capacity / Specs</th>
+              <th>Lead Time</th>
+              <th>Base Price</th>
+              <th>Design Standard</th>
+              <th>QC & Testing</th>
               <th>Status</th>
               <th style={{ textAlign: 'right', position: 'sticky', right: 0, background: 'white', zIndex: 1 }}>Actions</th>
             </tr>
@@ -145,14 +153,14 @@ export default function Courses() {
                 <td colSpan="11" style={{ textAlign: 'center', padding: '4rem 0' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', color: 'var(--text-muted)' }}>
                     <Loader2 size={40} className="spinner" style={{ color: 'var(--primary-main)' }} />
-                    <span>Loading course data...</span>
+                    <span>Loading products catalog...</span>
                   </div>
                 </td>
               </tr>
             ) : filteredCourses.length === 0 ? (
               <tr>
                 <td colSpan="11" style={{ textAlign: 'center', padding: '4rem 0', color: 'var(--text-muted)' }}>
-                  No courses found.
+                  No manufactured products found in the catalog.
                 </td>
               </tr>
             ) : (
@@ -162,151 +170,150 @@ export default function Courses() {
                     style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', color: 'var(--primary-main)' }}
                     onClick={() => setViewingCourse(course)}
                   >
-                  <div className="stat-icon yellow" style={{ width: 32, height: 32, padding: 0, flexShrink: 0 }}>
-                    <BookOpen size={16} />
-                  </div>
-                  <span style={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{course.name}</span>
-                </td>
-                <td style={{ maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{course.university}</td>
-                <td>{course.level}</td>
-                <td>{course.duration || '-'}</td>
-                <td>{course.intake_months || '-'}</td>
-                <td>{course.currency}{course.fee || '-'}</td>
-                <td>{course.currency}{course.application_fee || '-'}</td>
-                <td>{course.min_gpa_percentage || '-'}</td>
-                <td>{course.english_req || '-'}</td>
-                <td>{getStatusBadge(course.status)}</td>
-                <td style={{ textAlign: 'right', position: 'sticky', right: 0, background: 'white', zIndex: 1, boxShadow: '-2px 0 5px rgba(0,0,0,0.05)' }}>
-                  <button className="action-btn" onClick={() => handleOpenModal(course)}>
-                    <Edit2 size={16} />
-                  </button>
-                  <button className="action-btn delete" onClick={() => handleDelete(course.id)} disabled={deletingId === course.id}>
-                    {deletingId === course.id ? <Loader2 className="spin" size={16} /> : <Trash2 size={16} />}
-                  </button>
-                </td>
-              </tr>
-            )))}
+                    <div className="stat-icon yellow" style={{ width: 32, height: 32, padding: 0, flexShrink: 0, background: '#eff6ff', color: '#2563eb' }}>
+                      <Package size={16} />
+                    </div>
+                    <span style={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{course.name}</span>
+                  </td>
+                  <td style={{ maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 500, color: '#334155' }}>
+                    {course.university || 'SDI-STD'}
+                  </td>
+                  <td>
+                    <span style={{ background: '#f1f5f9', padding: '2px 8px', borderRadius: '4px', fontSize: '0.8rem', color: '#475569' }}>
+                      {course.level || 'Fabrication'}
+                    </span>
+                  </td>
+                  <td>{course.intake_months || 'SS316 / CS'}</td>
+                  <td>{course.application_fee || '-'}</td>
+                  <td>{course.duration || '2-4 Weeks'}</td>
+                  <td style={{ fontWeight: 600, color: '#0f172a' }}>{course.currency || '₹'}{course.fee || '-'}</td>
+                  <td>{course.min_gpa_percentage || 'ASME / IS'}</td>
+                  <td style={{ color: '#059669', fontSize: '0.8rem' }}>{course.english_req || 'Hydro-tested'}</td>
+                  <td>{getStatusBadge(course.status)}</td>
+                  <td style={{ textAlign: 'right', position: 'sticky', right: 0, background: 'white', zIndex: 1, boxShadow: '-2px 0 5px rgba(0,0,0,0.05)' }}>
+                    <button className="action-btn" onClick={() => handleOpenModal(course)} title="Edit Specifications">
+                      <Edit2 size={16} />
+                    </button>
+                    <button className="action-btn delete" onClick={() => handleDelete(course.id)} disabled={deletingId === course.id} title="Delete">
+                      {deletingId === course.id ? <Loader2 className="spin" size={16} /> : <Trash2 size={16} />}
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
 
       {isModalOpen && (
         <div className="modal-overlay fadeIn">
-          <div className="modal-content slideUp" style={{ padding: 0, overflow: 'hidden', maxWidth: '600px', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
+          <div className="modal-content slideUp" style={{ padding: 0, overflow: 'hidden', maxWidth: '640px', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
             
             {/* Modal Header */}
             <div className="profile-header">
-              <div className="profile-cover" style={{ background: 'linear-gradient(135deg, #0ea5e9, #6366f1)', height: '100px' }}></div>
+              <div className="profile-cover" style={{ background: 'linear-gradient(135deg, #1e3a8a, #3b82f6)', height: '100px' }}></div>
               <button className="profile-close-btn" onClick={handleCloseModal}>
                 <X size={20} />
               </button>
-              <div className="profile-avatar-wrapper" style={{ bottom: '-24px', left: '1.5rem', width: '48px', height: '48px' }}>
-                <BookOpen size={24} color="var(--primary-main)" />
+              <div className="profile-avatar-wrapper" style={{ bottom: '-24px', left: '1.5rem', width: '48px', height: '48px', background: '#fff', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Package size={26} color="var(--primary-dark)" />
               </div>
             </div>
 
             <div className="profile-body" style={{ padding: '2rem 1.5rem 1.5rem 1.5rem' }}>
               <div style={{ marginBottom: '1.5rem' }}>
                 <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 0.25rem 0' }}>
-                  {editingCourse ? 'Edit Course Details' : 'Create New Course'}
+                  {editingCourse ? 'Edit Product Specifications' : 'Add New Product / Equipment'}
                 </h2>
                 <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.875rem' }}>
-                  {editingCourse ? 'Update the information for this academic program.' : 'Enter the details below to add a new academic program to the catalog.'}
+                  {editingCourse ? 'Update engineering specifications and catalog attributes.' : 'Enter technical specifications to register a new manufactured product in the catalog.'}
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', overflowY: 'auto', paddingRight: '0.5rem' }}>
+              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', overflowY: 'auto', paddingRight: '0.5rem' }}>
                 
-                {/* Section: Overview */}
+                {/* Section: Product Overview */}
                 <div style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
                   <h3 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-dark)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <BookOpen size={16} /> Course Overview
+                    <Package size={16} /> Equipment & Model Details
                   </h3>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Course Name</label>
-                      <input required type="text" name="name" className="form-input" value={formData.name || ''} onChange={handleInputChange} placeholder="e.g. MSc Computer Science" />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Product Name</label>
+                      <input required type="text" name="name" className="form-input" value={formData.name || ''} onChange={handleInputChange} placeholder="e.g. Industrial Pressure Vessel" />
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>University</label>
-                      <input required type="text" name="university" className="form-input" value={formData.university || ''} onChange={handleInputChange} placeholder="e.g. Oxford University" />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>SKU / Model Number</label>
+                      <input required type="text" name="university" className="form-input" value={formData.university || ''} onChange={handleInputChange} placeholder="e.g. SDI-PV-5000" />
                     </div>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Academic Level</label>
-                      <select name="level" className="form-select" value={formData.level || 'Undergrad'} onChange={handleInputChange}>
-                        <option value="Undergrad">Undergraduate</option>
-                        <option value="Masters">Masters</option>
-                        <option value="PhD">PhD</option>
-                        <option value="Certificate">Certificate</option>
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Product Category</label>
+                      <select name="level" className="form-select" value={formData.level || 'Pressure Vessels'} onChange={handleInputChange}>
+                        <option value="Pressure Vessels">Pressure Vessels</option>
+                        <option value="Heat Exchangers">Heat Exchangers</option>
+                        <option value="Storage Silos & Tanks">Storage Silos & Tanks</option>
+                        <option value="Reaction Columns">Reaction Columns & Vessels</option>
+                        <option value="Piping & Ducting">Piping & Ducting Systems</option>
+                        <option value="Machined Components">CNC Machined Components</option>
+                        <option value="Heavy Fabrication">Heavy Structural Fabrication</option>
                       </select>
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Status</label>
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Catalog Status</label>
                       <select name="status" className="form-select" value={formData.status || 'Active'} onChange={handleInputChange}>
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
+                        <option value="Active">Available / Active</option>
+                        <option value="Inactive">Discontinued</option>
                       </select>
                     </div>
                   </div>
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Course Description</label>
-                    <textarea name="description" className="form-input" value={formData.description || ''} onChange={handleInputChange} placeholder="Brief overview of the course curriculum and goals..." style={{ minHeight: '80px', resize: 'vertical' }}></textarea>
+                    <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Technical Description & Scope</label>
+                    <textarea name="description" className="form-input" value={formData.description || ''} onChange={handleInputChange} placeholder="Design parameters, industrial applications, pressure ratings, and build specifications..." style={{ minHeight: '80px', resize: 'vertical' }}></textarea>
                   </div>
                 </div>
 
-                {/* Section: Duration & Finance */}
+                {/* Section: Metallurgy & Engineering Specs */}
                 <div style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
                   <h3 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-dark)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Wallet size={16} /> Duration & Finance
+                    <Wrench size={16} /> Engineering & Metallurgy
                   </h3>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Duration</label>
-                      <input required type="text" name="duration" className="form-input" value={formData.duration || ''} onChange={handleInputChange} placeholder="e.g. 2 Years" />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Material Grade</label>
+                      <input type="text" name="intake_months" className="form-input" value={formData.intake_months || ''} onChange={handleInputChange} placeholder="e.g. SS316L / SA 516 Gr 70" />
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Intake Months</label>
-                      <input type="text" name="intake_months" className="form-input" value={formData.intake_months || ''} onChange={handleInputChange} placeholder="e.g. Sep, Jan, May" />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Capacity / Dimensions</label>
+                      <input type="text" name="application_fee" className="form-input" value={formData.application_fee || ''} onChange={handleInputChange} placeholder="e.g. 5000 Liters / Ø 1800mm" />
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Currency</label>
-                      <select name="currency" className="form-select" value={formData.currency || '₹'} onChange={handleInputChange}>
-                        <option value="₹">INR (₹)</option>
-                        <option value="$">USD ($)</option>
-                        <option value="£">GBP (£)</option>
-                        <option value="€">EUR (€)</option>
-                        <option value="A$">AUD (A$)</option>
-                        <option value="C$">CAD (C$)</option>
-                      </select>
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Design Code / Standard</label>
+                      <input type="text" name="min_gpa_percentage" className="form-input" value={formData.min_gpa_percentage || ''} onChange={handleInputChange} placeholder="e.g. ASME Sec VIII Div 1 / IS 2825" />
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Tuition Fee / Year</label>
-                      <input required type="text" name="fee" className="form-input" value={formData.fee || ''} onChange={handleInputChange} placeholder="e.g. 5,00,000" />
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Application Fee</label>
-                      <input type="text" name="application_fee" className="form-input" value={formData.application_fee || ''} onChange={handleInputChange} placeholder="e.g. 5,000" />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Testing & QA Certifications</label>
+                      <input type="text" name="english_req" className="form-input" value={formData.english_req || ''} onChange={handleInputChange} placeholder="e.g. 100% Radiography, Hydro-tested" />
                     </div>
                   </div>
                 </div>
 
-                {/* Section: Eligibility */}
+                {/* Section: Commercial & Lead Time */}
                 <div style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
                   <h3 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-dark)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <CheckCircle size={16} /> Eligibility Criteria
+                    <Clock size={16} /> Commercial & Production Schedule
                   </h3>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Min GPA / Percentage</label>
-                      <input type="text" name="min_gpa_percentage" className="form-input" value={formData.min_gpa_percentage || ''} onChange={handleInputChange} placeholder="e.g. 60% or 3.0 GPA" />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Manufacturing Lead Time</label>
+                      <input required type="text" name="duration" className="form-input" value={formData.duration || ''} onChange={handleInputChange} placeholder="e.g. 4-6 Weeks" />
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>English Proficiency</label>
-                      <input type="text" name="english_req" className="form-input" value={formData.english_req || ''} onChange={handleInputChange} placeholder="e.g. IELTS 6.5 (No band < 6.0)" />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Base Estimated Price (₹)</label>
+                      <input required type="text" name="fee" className="form-input" value={formData.fee || ''} onChange={handleInputChange} placeholder="e.g. 8,50,000" />
                     </div>
                   </div>
                 </div>
@@ -314,7 +321,7 @@ export default function Courses() {
                 <div className="form-actions" style={{ marginTop: '0.5rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
                   <button type="button" className="secondary-btn" onClick={handleCloseModal}>Cancel</button>
                   <button type="submit" className="primary-btn" disabled={isSubmitting} style={{ backgroundColor: 'var(--primary-main)', color: 'white', padding: '0.75rem 1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    {isSubmitting ? <><Loader2 className="spin" size={16} /> Saving...</> : (editingCourse ? 'Save Changes' : 'Add Course')}
+                    {isSubmitting ? <><Loader2 className="spin" size={16} /> Saving...</> : (editingCourse ? 'Save Changes' : 'Add to Catalog')}
                   </button>
                 </div>
               </form>
@@ -322,19 +329,20 @@ export default function Courses() {
           </div>
         </div>
       )}
-      {/* View Course Modal */}
+
+      {/* View Product Specification Modal */}
       {viewingCourse && (
         <div className="modal-overlay fadeIn">
           <div className="modal-content slideUp" style={{ padding: 0, overflow: 'hidden', maxWidth: '800px', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
             
             {/* Modal Header */}
             <div className="profile-header">
-              <div className="profile-cover" style={{ background: 'linear-gradient(135deg, #facc15, #f59e0b)', height: '120px' }}></div>
+              <div className="profile-cover" style={{ background: 'linear-gradient(135deg, #1e3a8a, #3b82f6)', height: '120px' }}></div>
               <button className="profile-close-btn" onClick={() => setViewingCourse(null)}>
                 <X size={20} />
               </button>
               <div className="profile-avatar-wrapper" style={{ bottom: '-30px', left: '2rem', width: '80px', height: '80px', border: '4px solid white', backgroundColor: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '16px', boxShadow: 'var(--shadow-md)' }}>
-                <BookOpen size={40} color="var(--accent-yellow)" />
+                <Package size={40} color="var(--primary-dark)" />
               </div>
             </div>
 
@@ -343,64 +351,58 @@ export default function Courses() {
                 <div>
                   <h2 style={{ fontSize: '1.5rem', fontWeight: 700, margin: '0 0 0.5rem 0', color: 'var(--primary-dark)' }}>{viewingCourse.name}</h2>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--text-muted)' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><Building2 size={16} /> {viewingCourse.university}</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><GraduationCap size={16} /> {viewingCourse.level}</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600, color: '#334155' }}>
+                      SKU: {viewingCourse.university || 'SDI-STD'}
+                    </span>
+                    <span>•</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><Layers size={16} /> {viewingCourse.level}</span>
                   </div>
                 </div>
                 {getStatusBadge(viewingCourse.status)}
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
-                {/* Duration & Intakes */}
+                {/* Engineering Specs */}
                 <div style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
                   <h3 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-dark)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Calendar size={16} /> Timeline
+                    <Wrench size={16} /> Technical Specifications
                   </h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Duration</span>
-                      <span style={{ fontWeight: 500, fontSize: '0.875rem' }}>{viewingCourse.duration || '-'}</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Material Grade</span>
+                      <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>{viewingCourse.intake_months || 'SS316L / Carbon Steel'}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Intake Months</span>
-                      <span style={{ fontWeight: 500, fontSize: '0.875rem' }}>{viewingCourse.intake_months || '-'}</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Capacity / Specs</span>
+                      <span style={{ fontWeight: 500, fontSize: '0.875rem' }}>{viewingCourse.application_fee || 'Per Drawing'}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Design Code</span>
+                      <span style={{ fontWeight: 500, fontSize: '0.875rem' }}>{viewingCourse.min_gpa_percentage || 'ASME / IS Standard'}</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Finance */}
+                {/* Commercial & Production */}
                 <div style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
                   <h3 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-dark)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Wallet size={16} /> Financial Requirements
+                    <Clock size={16} /> Commercial & Quality
                   </h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Tuition Fee</span>
-                      <span style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--accent-green)' }}>
-                        {viewingCourse.currency}{viewingCourse.fee || '-'} <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: '0.75rem' }}>/ yr</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Base Price</span>
+                      <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--accent-green)' }}>
+                        {viewingCourse.currency || '₹'}{viewingCourse.fee || 'Upon Request'}
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Application Fee</span>
-                      <span style={{ fontWeight: 500, fontSize: '0.875rem' }}>{viewingCourse.currency}{viewingCourse.application_fee || '0'}</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Lead Time</span>
+                      <span style={{ fontWeight: 500, fontSize: '0.875rem' }}>{viewingCourse.duration || '2-4 Weeks'}</span>
                     </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Eligibility Section */}
-              <div style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid var(--border-color)', marginBottom: '1.5rem' }}>
-                <h3 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-dark)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <CheckCircle size={16} /> Eligibility & Requirements
-                </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-                  <div>
-                    <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', marginBottom: '0.25rem' }}>Academic Requirement</span>
-                    <span style={{ fontWeight: 500, fontSize: '0.875rem' }}>{viewingCourse.min_gpa_percentage || 'Not specified'}</span>
-                  </div>
-                  <div>
-                    <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', marginBottom: '0.25rem' }}>English Proficiency</span>
-                    <span style={{ fontWeight: 500, fontSize: '0.875rem' }}>{viewingCourse.english_req || 'Not specified'}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Quality Testing</span>
+                      <span style={{ fontWeight: 500, fontSize: '0.875rem', color: '#059669' }}>{viewingCourse.english_req || '100% Hydro-tested'}</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -408,17 +410,17 @@ export default function Courses() {
               {/* Description Section */}
               <div style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
                 <h3 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-dark)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <AlignLeft size={16} /> Description
+                  <AlignLeft size={16} /> Technical Scope & Applications
                 </h3>
                 <p style={{ color: 'var(--text-main)', fontSize: '0.875rem', lineHeight: '1.6', margin: 0, whiteSpace: 'pre-wrap' }}>
-                  {viewingCourse.description || 'No description provided for this course.'}
+                  {viewingCourse.description || 'Custom engineered and manufactured by Shri Datta Industries in compliance with international industrial standards.'}
                 </p>
               </div>
             </div>
 
             <div className="form-actions" style={{ padding: '1rem 2rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', backgroundColor: '#fff' }}>
               <button className="secondary-btn" onClick={() => { setViewingCourse(null); handleOpenModal(viewingCourse); }}>
-                <Edit2 size={16} style={{ marginRight: '0.5rem' }} /> Edit Course
+                <Edit2 size={16} style={{ marginRight: '0.5rem' }} /> Edit Product
               </button>
               <button className="primary-btn" onClick={() => setViewingCourse(null)}>
                 Close
@@ -427,7 +429,6 @@ export default function Courses() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

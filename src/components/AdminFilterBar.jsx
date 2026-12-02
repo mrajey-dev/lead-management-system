@@ -3,7 +3,7 @@ import { Users, Filter, X, ShieldCheck } from 'lucide-react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api';
 
-export default function AdminFilterBar({ selectedAdminId, onChange }) {
+export default function AdminFilterBar({ selectedAdminId, onChange, embedded = false }) {
   const [admins, setAdmins] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -27,17 +27,20 @@ export default function AdminFilterBar({ selectedAdminId, onChange }) {
 
   return (
     <div className="admin-filter-bar fadeIn" style={{
-      background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.95))',
-      border: '1px solid #e2e8f0',
-      borderRadius: '12px',
-      padding: '0.65rem 1.2rem',
-      marginBottom: '1.25rem',
+      background: embedded 
+        ? 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)' 
+        : 'linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.95))',
+      border: embedded ? 'none' : '1px solid #e2e8f0',
+      borderBottom: embedded ? '1px solid #e2e8f0' : undefined,
+      borderRadius: embedded ? '0' : '12px',
+      padding: embedded ? '0.65rem 1.25rem' : '0.65rem 1.2rem',
+      marginBottom: embedded ? 0 : '1.25rem',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
       flexWrap: 'wrap',
       gap: '0.85rem',
-      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)'
+      boxShadow: embedded ? 'none' : '0 2px 8px rgba(0, 0, 0, 0.04)'
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
         <div style={{
@@ -57,7 +60,7 @@ export default function AdminFilterBar({ selectedAdminId, onChange }) {
             Super Admin View Filter
           </span>
           <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#1e293b' }}>
-            {selectedAdmin ? `Viewing data for ${selectedAdmin.name} (@${selectedAdmin.username})` : 'Global CRM View (All Admins)'}
+            {selectedAdmin ? `Viewing data for ${selectedAdmin.name} (@${selectedAdmin.username})` : 'Global CRM View (All Sales Persons)'}
           </span>
         </div>
       </div>
@@ -81,10 +84,10 @@ export default function AdminFilterBar({ selectedAdminId, onChange }) {
               minWidth: '210px'
             }}
           >
-            <option value="">All Admins (Entire CRM)</option>
+            <option value="">All Sales Persons (Entire CRM)</option>
             {admins.map(admin => (
               <option key={admin.id} value={admin.id}>
-                {admin.name} (@{admin.username}) {admin.role === 'super_admin' ? '★ Super Admin' : ''}
+                {admin.name} (@{admin.username}) {admin.role === 'super_admin' ? '★ Super Admin' : '• Sales Person'}
               </option>
             ))}
           </select>
@@ -93,7 +96,7 @@ export default function AdminFilterBar({ selectedAdminId, onChange }) {
         {selectedAdminId && (
           <button
             onClick={() => onChange(null)}
-            title="Reset to All Admins"
+            title="Reset to All Sales Persons"
             style={{
               display: 'flex',
               alignItems: 'center',

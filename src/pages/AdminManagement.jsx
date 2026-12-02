@@ -46,6 +46,8 @@ export default function AdminManagement() {
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState(null);
+  const [adminToDelete, setAdminToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     fetchAdmins();
@@ -164,21 +166,28 @@ export default function AdminManagement() {
     }
   };
 
-  const handleDeleteAdmin = async (admin) => {
+  const handleDeleteAdmin = (admin) => {
     if (admin.id === currentUser.id) {
-      alert('You cannot delete your own Super Admin account.');
+      showNotification('error', 'You cannot delete your own Super Admin account.');
       return;
     }
+    setAdminToDelete(admin);
+  };
 
-    if (window.confirm(`Are you sure you want to delete admin "${admin.name}" (@${admin.username})? This action cannot be undone.`)) {
-      try {
-        await axios.delete(`${API_BASE_URL}/admin/users/${admin.id}`);
-        showNotification('success', `Admin "${admin.name}" deleted.`);
-        fetchAdmins();
-      } catch (err) {
-        console.error('Failed to delete admin:', err);
-        showNotification('error', err.response?.data?.message || 'Failed to delete admin.');
-      }
+  const confirmDeleteAdmin = async () => {
+    if (!adminToDelete) return;
+    try {
+      setIsDeleting(true);
+      await axios.delete(`${API_BASE_URL}/admin/users/${adminToDelete.id}`);
+      showNotification('success', `Admin "${adminToDelete.name}" was successfully deleted.`);
+      setAdminToDelete(null);
+      setIsModalOpen(false);
+      fetchAdmins();
+    } catch (err) {
+      console.error('Failed to delete admin:', err);
+      showNotification('error', err.response?.data?.message || 'Failed to delete admin.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -239,7 +248,7 @@ export default function AdminManagement() {
             <Users size={24} />
           </div>
           <div>
-            <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>Total Admins</span>
+            <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>Total Sales Team</span>
             <h3 style={{ margin: 0, fontSize: '1.6rem', color: '#0f172a' }}>{admins.length}</h3>
           </div>
         </div>
@@ -297,7 +306,7 @@ export default function AdminManagement() {
           <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
           <input
             type="text"
-            placeholder="Search admins by name, username or email..."
+            placeholder="Search sales team by name, username or email..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
@@ -324,7 +333,7 @@ export default function AdminManagement() {
             borderRadius: '8px'
           }}
         >
-          <UserPlus size={18} /> Create New Admin
+          <UserPlus size={18} /> Create New Sales Person
         </button>
       </div>
 
@@ -334,7 +343,7 @@ export default function AdminManagement() {
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                <th style={{ padding: '1rem 1.25rem', fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase' }}>Administrator</th>
+                <th style={{ padding: '1rem 1.25rem', fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase' }}>Administrator / Sales Person</th>
                 <th style={{ padding: '1rem 1.25rem', fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase' }}>Role</th>
                 <th style={{ padding: '1rem 1.25rem', fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase' }}>Email</th>
                 <th style={{ padding: '1rem 1.25rem', fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase' }}>Leads Assigned</th>
@@ -353,7 +362,7 @@ export default function AdminManagement() {
               ) : filteredAdmins.length === 0 ? (
                 <tr>
                   <td colSpan="7" style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>
-                    No administrators found matching your search.
+                    No team members found matching your search.
                   </td>
                 </tr>
               ) : (
@@ -422,7 +431,7 @@ export default function AdminManagement() {
                             fontWeight: 600,
                             fontSize: '0.8rem'
                           }}>
-                            <User size={14} /> Admin
+                            <User size={14} /> Sales Person
                           </span>
                         )}
                       </td>
@@ -536,10 +545,10 @@ export default function AdminManagement() {
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#0f172a' }}>
-                    {editingAdmin ? `Edit Admin: ${editingAdmin.name}` : 'Create New Admin'}
+                    {editingAdmin ? `Edit Sales Person: ${editingAdmin.name}` : 'Create New Sales Person'}
                   </h3>
                   <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                    {editingAdmin ? 'Update administrator credentials & details' : 'Grant access to a new CRM administrator'}
+                    {editingAdmin ? 'Update sales person credentials & details' : 'Grant access to a new CRM sales person'}
                   </span>
                 </div>
               </div>
@@ -626,7 +635,7 @@ export default function AdminManagement() {
                   <input
                     type="email"
                     required
-                    placeholder="john@edmoov.com"
+                    placeholder="john@shridatta.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     style={{
@@ -706,14 +715,145 @@ export default function AdminManagement() {
                 marginTop: '0.5rem',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'flex-end',
+                justifyContent: editingAdmin && editingAdmin.id !== currentUser.id ? 'space-between' : 'flex-end',
                 gap: '0.75rem'
+              }}>
+                {editingAdmin && editingAdmin.id !== currentUser.id && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteAdmin(editingAdmin)}
+                    style={{
+                      padding: '0.65rem 1.15rem',
+                      borderRadius: '8px',
+                      border: '1px solid #fecaca',
+                      background: '#fef2f2',
+                      color: '#dc2626',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem'
+                    }}
+                  >
+                    <Trash2 size={16} /> Delete User
+                  </button>
+                )}
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    style={{
+                      padding: '0.65rem 1.25rem',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      background: '#f8fafc',
+                      color: '#475569',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="primary-btn"
+                    style={{
+                      padding: '0.65rem 1.5rem',
+                      borderRadius: '8px',
+                      background: 'linear-gradient(135deg, #ff4500, #ff6b3d)',
+                      color: 'white',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {isSubmitting ? 'Saving...' : (editingAdmin ? 'Update Sales Person' : 'Create Sales Person')}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Admin Confirmation Modal */}
+      {adminToDelete && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0, 0, 0, 0.55)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 10000,
+          padding: '1rem',
+          backdropFilter: 'blur(3px)'
+        }}>
+          <div className="slideUp" style={{
+            background: 'white',
+            borderRadius: '16px',
+            width: '100%',
+            maxWidth: '460px',
+            overflow: 'hidden',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
+            border: '1px solid #fecaca'
+          }}>
+            <div style={{
+              padding: '1.5rem',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+              gap: '1rem'
+            }}>
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '50%',
+                background: '#fee2e2',
+                color: '#dc2626',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <Trash2 size={28} />
+              </div>
+
+              <div>
+                <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.25rem', color: '#1e293b' }}>
+                  Delete Administrator?
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.9rem', color: '#64748b', lineHeight: 1.5 }}>
+                  Are you sure you want to permanently delete administrator <strong>"{adminToDelete.name}"</strong> (<code>@{adminToDelete.username}</code>)?
+                </p>
+                <div style={{
+                  marginTop: '0.85rem',
+                  padding: '0.65rem 0.85rem',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  fontSize: '0.8rem',
+                  color: '#475569',
+                  textAlign: 'left'
+                }}>
+                  🛡️ <strong>Safety Reassignment:</strong> All deals, enquiries, and clients assigned to this administrator will be safely transferred to Super Admin.
+                </div>
+              </div>
+
+              <div style={{
+                display: 'flex',
+                gap: '0.75rem',
+                width: '100%',
+                marginTop: '0.75rem'
               }}>
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  disabled={isDeleting}
+                  onClick={() => setAdminToDelete(null)}
                   style={{
-                    padding: '0.65rem 1.25rem',
+                    flex: 1,
+                    padding: '0.75rem',
                     borderRadius: '8px',
                     border: '1px solid #cbd5e1',
                     background: '#f8fafc',
@@ -725,22 +865,28 @@ export default function AdminManagement() {
                   Cancel
                 </button>
                 <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="primary-btn"
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={confirmDeleteAdmin}
                   style={{
-                    padding: '0.65rem 1.5rem',
+                    flex: 1,
+                    padding: '0.75rem',
                     borderRadius: '8px',
-                    background: 'linear-gradient(135deg, #ff4500, #ff6b3d)',
+                    border: 'none',
+                    background: '#dc2626',
                     color: 'white',
-                    fontWeight: 600,
-                    cursor: 'pointer'
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem'
                   }}
                 >
-                  {isSubmitting ? 'Saving...' : (editingAdmin ? 'Update Admin' : 'Create Admin')}
+                  {isDeleting ? 'Deleting...' : 'Confirm Delete'}
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}

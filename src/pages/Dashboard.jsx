@@ -15,13 +15,14 @@ import {
   Loader2,
   TrendingUp,
   TrendingDown,
-  UserCircle
+  UserCircle,
+  Factory,
+  Package
 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, BarChart, Bar
 } from 'recharts';
-import AdminFilterBar from '../components/AdminFilterBar';
 import { API_BASE_URL } from '../config/api';
 
 const API_URL = `${API_BASE_URL}/dashboard/stats`;
@@ -131,14 +132,14 @@ export default function Dashboard() {
     <div className="dashboard-wrapper">
       {/* Stats Row */}
       <div className="stats-row">
-        {/* Card 1: Dark Green (Students) */}
-        <div className="stat-card-modern dark-green" onClick={() => navigate('/students')} style={{ cursor: 'pointer' }}>
+        {/* Card 1: Dark Green (Clients) */}
+        <div className="stat-card-modern dark-green" onClick={() => navigate('/clients')} style={{ cursor: 'pointer' }}>
           <div className="stat-card-header">
             <div className="stat-icon-box">
-              <BookOpen size={24} strokeWidth={2} />
+              <Users size={24} strokeWidth={2} />
             </div>
           </div>
-          <div className="stat-card-title">Total Applicants</div>
+          <div className="stat-card-title">Total Clients</div>
           <div className="stat-card-body">
             <div className="stat-value">
               {isLoading ? <Loader2 className="spinner" size={32} /> : stats.total_students}
@@ -149,14 +150,14 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Card 2: White (Raw Leads) */}
-        <div className="stat-card-modern" onClick={() => navigate('/raw-leads')} style={{ cursor: 'pointer' }}>
+        {/* Card 2: White (Enquiries Pool) */}
+        <div className="stat-card-modern" onClick={() => navigate('/enquiries')} style={{ cursor: 'pointer' }}>
           <div className="stat-card-header">
             <div className="stat-icon-box">
               <UserCircle size={24} strokeWidth={2} />
             </div>
           </div>
-          <div className="stat-card-title">Raw Leads</div>
+          <div className="stat-card-title">Total Enquiries</div>
           <div className="stat-card-body">
             <div className="stat-value">
               {isLoading ? <Loader2 className="spinner" size={32} /> : stats.total_raw_leads}
@@ -167,14 +168,14 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Card 3: White (Courses) */}
+        {/* Card 3: White (Products) */}
         <div className="stat-card-modern" onClick={() => navigate('/courses')} style={{ cursor: 'pointer' }}>
           <div className="stat-card-header">
             <div className="stat-icon-box">
-              <FileText size={24} strokeWidth={2} />
+              <Package size={24} strokeWidth={2} />
             </div>
           </div>
-          <div className="stat-card-title">Total Courses</div>
+          <div className="stat-card-title">Products Catalog</div>
           <div className="stat-card-body">
             <div className="stat-value">
               {isLoading ? <Loader2 className="spinner" size={32} /> : stats.courses_offered}
@@ -185,14 +186,14 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Card 4: White (Leads) */}
+        {/* Card 4: White (Deals) */}
         <div className="stat-card-modern" onClick={() => navigate('/follow-up')} style={{ cursor: 'pointer' }}>
           <div className="stat-card-header">
             <div className="stat-icon-box">
               <CheckCircle size={24} strokeWidth={2} />
             </div>
           </div>
-          <div className="stat-card-title">Total Leads</div>
+          <div className="stat-card-title">Active Deals</div>
           <div className="stat-card-body">
             <div className="stat-value">
               {isLoading ? <Loader2 className="spinner" size={32} /> : stats.total_leads}
@@ -204,19 +205,12 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {isSuperAdmin && (
-        <AdminFilterBar
-          selectedAdminId={selectedAdminId}
-          onChange={setSelectedAdminId}
-        />
-      )}
-
-      {/* NEW: Student Enrollments Interactive Section */}
+      {/* Order & Production Volume Section */}
       <div className="card" style={{ marginBottom: '1.5rem', padding: '1.5rem' }}>
         <div className="card-header responsive-card-header" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <h3 className="card-title" style={{ fontSize: '1.25rem', marginBottom: '0.25rem' }}>Student Enrollments</h3>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>New students registered</span>
+            <h3 className="card-title" style={{ fontSize: '1.25rem', marginBottom: '0.25rem' }}>Order & Production Volume</h3>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Total manufacturing bookings & dispatched units</span>
           </div>
           <div className="enrollment-controls" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', backgroundColor: '#f1f5f9', padding: '0.25rem', borderRadius: '8px' }}>
@@ -318,8 +312,8 @@ export default function Dashboard() {
         <div className="chart-card">
           <div className="chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <h3 className="chart-title">Recent Leads</h3>
-              <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Latest additions to the CRM</span>
+              <h3 className="chart-title">Recent Enquiries</h3>
+              <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Latest quotation and industrial requirements</span>
             </div>
             <button
               onClick={() => navigate('/follow-up')}
@@ -333,8 +327,8 @@ export default function Dashboard() {
             <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                  <th style={{ padding: '0.75rem 0' }}>Name</th>
-                  <th style={{ padding: '0.75rem 0' }}>Status</th>
+                  <th style={{ padding: '0.75rem 0' }}>Client / Company</th>
+                  <th style={{ padding: '0.75rem 0' }}>Stage</th>
                   <th style={{ padding: '0.75rem 0' }}>Date</th>
                 </tr>
               </thead>
@@ -354,7 +348,7 @@ export default function Dashboard() {
                 ))}
                 {!stats.recent_leads?.length && !isLoading && (
                   <tr>
-                    <td colSpan="3" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>No leads found</td>
+                    <td colSpan="3" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>No enquiries found</td>
                   </tr>
                 )}
               </tbody>
@@ -365,8 +359,8 @@ export default function Dashboard() {
         {/* Pie Chart: Lead Distribution */}
         <div className="chart-card">
           <div className="chart-header">
-            <h3 className="chart-title">Lead Distribution</h3>
-            <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Current CRM pipeline health</span>
+            <h3 className="chart-title">Pipeline Distribution</h3>
+            <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Current commercial pipeline status</span>
           </div>
           <div className="chart-wrapper pie" style={{ height: '220px' }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -384,7 +378,7 @@ export default function Dashboard() {
                     <Cell
                       key={`cell-${index}`}
                       fill={entry.color}
-                      onClick={() => navigate(`/students?lead_type=${entry.name.split(' ')[0].toLowerCase()}`)}
+                      onClick={() => navigate(`/clients?lead_type=${entry.name.split(' ')[0].toLowerCase()}`)}
                       style={{ cursor: 'pointer' }}
                     />
                   ))}
@@ -403,14 +397,14 @@ export default function Dashboard() {
                 key={index}
                 className="legend-item"
                 style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginBottom: '0.5rem', alignItems: 'center', cursor: 'pointer' }}
-                onClick={() => navigate(`/students?lead_type=${item.name.split(' ')[0].toLowerCase()}`)}
+                onClick={() => navigate(`/clients?lead_type=${item.name.split(' ')[0].toLowerCase()}`)}
               >
                 <div className="legend-label" style={{ display: 'flex', alignItems: 'center' }}>
                   <span className="legend-dot" style={{ backgroundColor: item.color }}></span>
                   {item.name}
                 </div>
                 <span className="legend-value" style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '0.85rem' }}>
-                  {item.value} Students
+                  {item.value} Deals
                 </span>
               </div>
             ))}
@@ -422,8 +416,8 @@ export default function Dashboard() {
         <div className="card">
           <div className="card-header">
             <div className="card-title-wrap">
-              <span className="card-title">Top Universities</span>
-              <span className="card-subtitle">{stats.top_universities?.length || 0} <span>Institutions</span></span>
+              <span className="card-title">Production Plants & Units</span>
+              <span className="card-subtitle">{stats.top_universities?.length || 0} <span>Facilities</span></span>
             </div>
             <div className="card-actions">
               <button className="icon-btn-small"><ArrowLeft size={16} /></button>
@@ -433,18 +427,18 @@ export default function Dashboard() {
           <div className="list-container">
             {stats.top_universities && stats.top_universities.map((uni, index) => (
               <div className="list-item" key={index}>
-                <div className="list-icon" style={{ color: ['#f97316', '#22c55e', '#3b82f6', '#64748b', '#8b5cf6'][index % 5] }}><Briefcase size={20} /></div>
+                <div className="list-icon" style={{ color: ['#f97316', '#22c55e', '#3b82f6', '#64748b', '#8b5cf6'][index % 5] }}><Factory size={20} /></div>
                 <div className="list-content" style={{ flex: 1 }}>
                   <div className="list-title">{uni.name}</div>
                   <div className="list-desc">{uni.country}</div>
                 </div>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)', textAlign: 'right' }}>
-                  {uni.count} <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 400 }}>Leads</span>
+                  {uni.count} <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 400 }}>Orders</span>
                 </div>
               </div>
             ))}
             {(!stats.top_universities || stats.top_universities.length === 0) && (
-              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>No data available</div>
+              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>No plant data available</div>
             )}
           </div>
         </div>
@@ -453,8 +447,8 @@ export default function Dashboard() {
         <div className="card">
           <div className="card-header">
             <div className="card-title-wrap">
-              <span className="card-title">Top Courses</span>
-              <span className="card-subtitle">{stats.top_courses?.length || 0} <span>Programs</span></span>
+              <span className="card-title">Top Equipment & Products</span>
+              <span className="card-subtitle">{stats.top_courses?.length || 0} <span>Product Lines</span></span>
             </div>
             <div className="card-actions">
               <button className="icon-btn-small"><ArrowLeft size={16} /></button>
@@ -464,33 +458,33 @@ export default function Dashboard() {
           <div className="list-container">
             {stats.top_courses && stats.top_courses.map((course, index) => (
               <div className="list-item" key={index}>
-                <div className="list-icon" style={{ color: ['#8b5cf6', '#ef4444', '#14b8a6', '#f59e0b', '#3b82f6'][index % 5] }}><BookOpen size={20} /></div>
+                <div className="list-icon" style={{ color: ['#8b5cf6', '#ef4444', '#14b8a6', '#f59e0b', '#3b82f6'][index % 5] }}><Package size={20} /></div>
                 <div className="list-content" style={{ flex: 1 }}>
                   <div className="list-title">{course.name}</div>
                   <div className="list-desc">{course.university}</div>
                 </div>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)', textAlign: 'right' }}>
-                  {course.count} <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 400 }}>Leads</span>
+                  {course.count} <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 400 }}>Enquiries</span>
                 </div>
               </div>
             ))}
             {(!stats.top_courses || stats.top_courses.length === 0) && (
-              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>No data available</div>
+              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>No product data available</div>
             )}
           </div>
         </div>
 
         {/* Right Column */}
         <div className="right-column">
-          {/* Employment Status -> Application Status */}
+          {/* Order Fulfillment Status */}
           <div className="card">
             <div className="card-header" style={{ marginBottom: '1rem' }}>
-              <span className="card-title">Application Status</span>
+              <span className="card-title">Order Fulfillment Status</span>
               <MoreHorizontal size={20} color="#64748b" />
             </div>
             <div className="progress-container">
               <div className="progress-header">
-                <span>Total Applicants</span>
+                <span>Total Work Orders</span>
                 <strong>{isLoading ? <Loader2 className="spinner" size={16} /> : stats.total_students}</strong>
               </div>
               <div className="progress-bar-wrap">
@@ -503,28 +497,28 @@ export default function Dashboard() {
                 <div className="legend-item">
                   <div className="legend-label">
                     <div className="legend-dot" style={{ backgroundColor: '#3b82f6' }}></div>
-                    Accepted
+                    Dispatched / Delivered
                   </div>
-                  <span className="legend-value">1243</span>
+                  <span className="legend-value">1,243</span>
                 </div>
                 <div className="legend-item">
                   <div className="legend-label">
                     <div className="legend-dot" style={{ backgroundColor: '#60a5fa' }}></div>
-                    In Review
+                    In Fabrication
                   </div>
                   <span className="legend-value">932</span>
                 </div>
                 <div className="legend-item">
                   <div className="legend-label">
                     <div className="legend-dot" style={{ backgroundColor: '#facc15' }}></div>
-                    Submitted
+                    PO Confirmed
                   </div>
                   <span className="legend-value">621</span>
                 </div>
                 <div className="legend-item">
                   <div className="legend-label">
                     <div className="legend-dot" style={{ backgroundColor: '#ff4500' }}></div>
-                    Rejected
+                    Pending Review
                   </div>
                   <span className="legend-value">313</span>
                 </div>

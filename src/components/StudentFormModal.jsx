@@ -1,22 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { X, User, Plus, FileText, Download, Trash2, Loader2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Building2, Plus, FileText, Download, Trash2, Loader2, Wrench, ShieldCheck, Factory, Briefcase } from 'lucide-react';
 import axios from 'axios';
+import PhoneInputWithCountry, { validatePhoneNumber } from './PhoneInputWithCountry';
 import { API_BASE_URL, STORAGE_BASE_URL } from '../config/api';
 
-const API_URL = `${API_BASE_URL}/students`;
-const maxDob = new Date();
-maxDob.setFullYear(maxDob.getFullYear() - 18);
-const maxDobString = maxDob.toISOString().split('T')[0];
+const API_URL = `${API_BASE_URL}/clients`;
 
 export default function StudentFormModal({ student = null, isEditing = false, onClose, onSuccess, onAddLater }) {
-  const [activeTab, setActiveTab] = useState('personal');
+  const [activeTab, setActiveTab] = useState('company');
   const defaultForm = { 
     name: '', email: '', phone: '', program: '', status: 'Active',
     dob: '', passport_number: '', address: '',
-    highest_qualification: '', passing_year: '', grades_percentage: '', english_proficiency: '',
+    highest_qualification: 'Petrochemical & Refineries', passing_year: '', grades_percentage: '', english_proficiency: '',
     parents_occupation: '', family_annual_income: '',
-    finance_source: 'Self-funded',
-    preferred_country: '', preferred_college: '', preferred_course: '',
+    finance_source: 'Direct Purchase',
+    preferred_country: 'Unit 1 - Heavy Fabrication', preferred_college: '', preferred_course: '',
     preferred_country_2: '', preferred_college_2: '', preferred_course_2: '',
     preferred_country_3: '', preferred_college_3: '', preferred_course_3: '',
     enrolled_date: ''
@@ -25,23 +23,8 @@ export default function StudentFormModal({ student = null, isEditing = false, on
   const [formData, setFormData] = useState(student ? { ...defaultForm, ...student } : defaultForm);
   const [documents, setDocuments] = useState([]);
   const [existingDocuments, setExistingDocuments] = useState(student?.documents || []);
-  const [countries, setCountries] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingDocId, setDeletingDocId] = useState(null);
-
-  useEffect(() => {
-    fetchCountries();
-  }, []);
-
-  const fetchCountries = async () => {
-    try {
-      const res = await axios.get('https://countriesnow.space/api/v0.1/countries');
-      const countryNames = res.data.data.map(c => c.country).sort();
-      setCountries(countryNames);
-    } catch (error) {
-      console.error("Error fetching countries:", error);
-    }
-  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -57,7 +40,7 @@ export default function StudentFormModal({ student = null, isEditing = false, on
   };
 
   const handleDeleteExistingDocument = async (docId) => {
-    if (window.confirm('Are you sure you want to permanently delete this document?')) {
+    if (window.confirm('Are you sure you want to permanently delete this technical document?')) {
       try {
         setDeletingDocId(docId);
         await axios.delete(`${API_URL}/${student.id}/documents/${docId}`);
@@ -73,17 +56,30 @@ export default function StudentFormModal({ student = null, isEditing = false, on
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (activeTab === 'personal') {
-      setActiveTab('education');
+    if (activeTab === 'company') {
+      setActiveTab('commercial');
       return;
     }
-    if (activeTab === 'education') {
-      setActiveTab('study');
+    if (activeTab === 'commercial') {
+      setActiveTab('requirements');
       return;
     }
-    if (activeTab === 'study') {
+    if (activeTab === 'requirements') {
       setActiveTab('documents');
       return;
+    }
+
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      alert('Please enter a valid procurement / corporate email address (e.g. name@company.com).');
+      return;
+    }
+
+    if (formData.phone) {
+      const valRes = validatePhoneNumber(formData.phone);
+      if (!valRes.isValid) {
+        alert(valRes.message);
+        return;
+      }
     }
 
     try {
@@ -102,23 +98,23 @@ export default function StudentFormModal({ student = null, isEditing = false, on
         }
       });
 
-      let responseData;
-      if (isEditing && student?.id) {
+      let res;
+      if (isEditing) {
         data.append('_method', 'PUT');
-        const res = await axios.post(`${API_URL}/${student.id}`, data, { headers: { 'Content-Type': 'multipart/form-data' }});
-        responseData = res.data;
+        res = await axios.post(`${API_URL}/${student.id}`, data, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
       } else {
-        const res = await axios.post(API_URL, data, { headers: { 'Content-Type': 'multipart/form-data' }});
-        responseData = res.data;
+        res = await axios.post(API_URL, data, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
       }
-      
-      if (onSuccess) {
-        onSuccess(formData);
-      }
+
+      if (onSuccess) onSuccess(res?.data);
       onClose();
     } catch (error) {
-      console.error('Error saving student:', error);
-      alert('Failed to save student details. Please check the required fields.');
+      console.error('Error saving client account:', error);
+      alert('Failed to save client account details. Please check the required fields.');
     } finally {
       setIsSubmitting(false);
     }
@@ -126,249 +122,191 @@ export default function StudentFormModal({ student = null, isEditing = false, on
 
   return (
     <div className="modal-overlay fadeIn">
-      <div className="modal-content slideUp" style={{ padding: 0, overflow: 'hidden', maxWidth: '600px', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
+      <div className="modal-content slideUp" style={{ padding: 0, overflow: 'hidden', maxWidth: '640px', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
         
         {/* Modal Header */}
         <div className="profile-header">
-          <div className="profile-cover" style={{ background: 'linear-gradient(135deg, #2563eb, #3b82f6)', height: '100px' }}></div>
+          <div className="profile-cover" style={{ background: 'linear-gradient(135deg, #1e3a8a, #3b82f6)', height: '100px' }}></div>
           <button type="button" className="profile-close-btn" onClick={onClose}>
             <X size={20} />
           </button>
-          <div className="profile-avatar-wrapper" style={{ bottom: '-24px', left: '1.5rem', width: '48px', height: '48px' }}>
-            <User size={24} color="var(--primary-main)" />
+          <div className="profile-avatar-wrapper" style={{ bottom: '-24px', left: '1.5rem', width: '48px', height: '48px', background: '#fff', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Building2 size={26} color="var(--primary-dark)" />
           </div>
         </div>
 
         <div className="profile-body" style={{ padding: '2rem 1.5rem 1.5rem 1.5rem', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div style={{ marginBottom: '1rem' }}>
             <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 0.25rem 0' }}>
-              {isEditing ? 'Edit Student Details' : 'Add New Student'}
+              {isEditing ? 'Edit Client Account' : 'Register New Client Account'}
             </h2>
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.875rem' }}>
-              Complete the student's profile for their study abroad application.
+              Maintain commercial details, industry sector, tax info, and engineering specifications.
             </p>
           </div>
 
           {/* Tabs */}
-          <div style={{ display: 'flex', gap: '1rem', borderBottom: '1px solid var(--border-color)', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', gap: '1rem', borderBottom: '1px solid var(--border-color)', marginBottom: '1.5rem', overflowX: 'auto' }}>
             <button 
               type="button"
-              style={{ background: 'none', border: 'none', padding: '0.5rem 0', borderBottom: activeTab === 'personal' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'personal' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'personal' ? 600 : 500, cursor: 'pointer' }}
-              onClick={() => setActiveTab('personal')}
-            >Personal</button>
+              style={{ background: 'none', border: 'none', padding: '0.5rem 0', borderBottom: activeTab === 'company' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'company' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'company' ? 600 : 500, cursor: 'pointer', whiteSpace: 'nowrap' }}
+              onClick={() => setActiveTab('company')}
+            >Company & Contact</button>
             <button 
               type="button"
-              style={{ background: 'none', border: 'none', padding: '0.5rem 0', borderBottom: activeTab === 'education' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'education' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'education' ? 600 : 500, cursor: 'pointer' }}
-              onClick={() => setActiveTab('education')}
-            >Education & Family</button>
+              style={{ background: 'none', border: 'none', padding: '0.5rem 0', borderBottom: activeTab === 'commercial' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'commercial' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'commercial' ? 600 : 500, cursor: 'pointer', whiteSpace: 'nowrap' }}
+              onClick={() => setActiveTab('commercial')}
+            >Commercial & Terms</button>
             <button 
               type="button"
-              style={{ background: 'none', border: 'none', padding: '0.5rem 0', borderBottom: activeTab === 'study' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'study' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'study' ? 600 : 500, cursor: 'pointer' }}
-              onClick={() => setActiveTab('study')}
-            >Study & Finance</button>
+              style={{ background: 'none', border: 'none', padding: '0.5rem 0', borderBottom: activeTab === 'requirements' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'requirements' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'requirements' ? 600 : 500, cursor: 'pointer', whiteSpace: 'nowrap' }}
+              onClick={() => setActiveTab('requirements')}
+            >Product & Plant Needs</button>
             <button 
               type="button"
-              style={{ background: 'none', border: 'none', padding: '0.5rem 0', borderBottom: activeTab === 'documents' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'documents' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'documents' ? 600 : 500, cursor: 'pointer' }}
+              style={{ background: 'none', border: 'none', padding: '0.5rem 0', borderBottom: activeTab === 'documents' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'documents' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'documents' ? 600 : 500, cursor: 'pointer', whiteSpace: 'nowrap' }}
               onClick={() => setActiveTab('documents')}
-            >Documents</button>
+            >Drawings & Docs ({existingDocuments.length + documents.length})</button>
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
             <div style={{ overflowY: 'auto', paddingRight: '0.5rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               
-              {activeTab === 'personal' && (
+              {activeTab === 'company' && (
                 <>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Full Name</label>
-                      <input required type="text" name="name" className="form-input" value={formData.name || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Company / Enterprise Name</label>
+                      <input required type="text" name="name" className="form-input" value={formData.name || ''} onChange={handleInputChange} placeholder="e.g. Bharat Petroleum Corp Ltd" style={{ backgroundColor: '#f8fafc' }} />
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Email Address</label>
-                      <input required type="email" name="email" className="form-input" value={formData.email || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Corporate / Procurement Email</label>
+                      <input required type="email" name="email" className="form-input" value={formData.email || ''} onChange={handleInputChange} placeholder="e.g. purchase@bpcl.in" style={{ backgroundColor: '#f8fafc' }} />
                     </div>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Phone Number</label>
-                      <input required type="text" name="phone" className="form-input" value={formData.phone || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Phone / Mobile Number (with Country Code)</label>
+                      <PhoneInputWithCountry
+                        name="phone"
+                        value={formData.phone || ''}
+                        onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                        placeholder="98230 00000"
+                        required
+                      />
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Date of Birth (18+ Only)</label>
-                      <input type="date" name="dob" max={maxDobString} className="form-input" value={formData.dob || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Key Contact Person & Designation</label>
+                      <input type="text" name="program" className="form-input" value={formData.program || ''} onChange={handleInputChange} placeholder="e.g. Rajesh Sharma (Head of Procurement)" style={{ backgroundColor: '#f8fafc' }} />
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Passport Number</label>
-                      <input type="text" name="passport_number" className="form-input" value={formData.passport_number || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>GSTIN / Tax Identification No.</label>
+                      <input type="text" name="passport_number" className="form-input" value={formData.passport_number || ''} onChange={handleInputChange} placeholder="e.g. 27AAACB1234F1Z5" style={{ backgroundColor: '#f8fafc' }} />
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Account Status</label>
+                      <select name="status" className="form-select" value={formData.status || 'Active'} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }}>
+                        <option value="Active">Active Client</option>
+                        <option value="Pending">Negotiation / Review</option>
+                        <option value="Inactive">On Hold / Dormant</option>
+                      </select>
                     </div>
                   </div>
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Full Address</label>
-                    <textarea name="address" className="form-input" value={formData.address || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc', minHeight: '60px' }}></textarea>
+                    <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Registered Office / Works Address</label>
+                    <textarea name="address" className="form-input" value={formData.address || ''} onChange={handleInputChange} placeholder="Factory / billing address, city, state, pin code..." style={{ backgroundColor: '#f8fafc', minHeight: '60px' }}></textarea>
                   </div>
                 </>
               )}
 
-              {activeTab === 'education' && (
+              {activeTab === 'commercial' && (
                 <>
-                  <h4 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--primary-dark)' }}>Education Details</h4>
+                  <h4 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--primary-dark)' }}>Industry Sector & Commercial Parameters</h4>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Highest Qualification</label>
-                      <input type="text" name="highest_qualification" className="form-input" value={formData.highest_qualification || ''} onChange={handleInputChange} placeholder="e.g. Bachelor's Degree" style={{ backgroundColor: '#f8fafc' }} />
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Passing Year</label>
-                      <input type="text" name="passing_year" className="form-input" value={formData.passing_year || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                    </div>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Grades / Percentage</label>
-                      <input type="text" name="grades_percentage" className="form-input" value={formData.grades_percentage || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>English Proficiency</label>
-                      <input type="text" name="english_proficiency" className="form-input" value={formData.english_proficiency || ''} onChange={handleInputChange} placeholder="e.g. IELTS 7.5" style={{ backgroundColor: '#f8fafc' }} />
-                    </div>
-                  </div>
-                  
-                  <h4 style={{ margin: '1rem 0 0 0', fontSize: '0.9rem', color: 'var(--primary-dark)' }}>Family Background</h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Parents' Occupation</label>
-                      <input type="text" name="parents_occupation" className="form-input" value={formData.parents_occupation || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Annual Income</label>
-                      <input type="text" name="family_annual_income" className="form-input" value={formData.family_annual_income || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {activeTab === 'study' && (
-                <>
-                  <h4 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--primary-dark)' }}>Study Preferences (Max 3)</h4>
-                  
-                  {/* Preference 1 */}
-                  <div style={{ padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '1rem', backgroundColor: '#fff' }}>
-                    <h5 style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--text-main)' }}>Preference 1 (Primary)</h5>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred Country</label>
-                        <select name="preferred_country" className="form-select" value={formData.preferred_country || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }}>
-                          <option value="">Select Country</option>
-                          {countries.length > 0 ? countries.map((country, idx) => (
-                            <option key={idx} value={country}>{country}</option>
-                          )) : (
-                            <>
-                              <option value="USA">USA</option>
-                              <option value="UK">UK</option>
-                              <option value="Canada">Canada</option>
-                              <option value="Australia">Australia</option>
-                              <option value="Germany">Germany</option>
-                              <option value="Other">Other</option>
-                            </>
-                          )}
-                        </select>
-                      </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred Course</label>
-                        <input type="text" name="preferred_course" className="form-input" value={formData.preferred_course || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                      </div>
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0, marginTop: '1rem' }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred College / University</label>
-                      <input type="text" name="preferred_college" className="form-input" value={formData.preferred_college || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                    </div>
-                  </div>
-
-                  {/* Preference 2 */}
-                  <div style={{ padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '1rem', backgroundColor: '#fff' }}>
-                    <h5 style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--text-main)' }}>Preference 2 (Optional)</h5>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred Country</label>
-                        <select name="preferred_country_2" className="form-select" value={formData.preferred_country_2 || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }}>
-                          <option value="">Select Country</option>
-                          {countries.length > 0 ? countries.map((country, idx) => (
-                            <option key={idx} value={country}>{country}</option>
-                          )) : (
-                            <>
-                              <option value="USA">USA</option>
-                              <option value="UK">UK</option>
-                              <option value="Canada">Canada</option>
-                              <option value="Australia">Australia</option>
-                              <option value="Germany">Germany</option>
-                              <option value="Other">Other</option>
-                            </>
-                          )}
-                        </select>
-                      </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred Course</label>
-                        <input type="text" name="preferred_course_2" className="form-input" value={formData.preferred_course_2 || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                      </div>
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0, marginTop: '1rem' }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred College / University</label>
-                      <input type="text" name="preferred_college_2" className="form-input" value={formData.preferred_college_2 || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                    </div>
-                  </div>
-
-                  {/* Preference 3 */}
-                  <div style={{ padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '1rem', backgroundColor: '#fff' }}>
-                    <h5 style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--text-main)' }}>Preference 3 (Optional)</h5>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred Country</label>
-                        <select name="preferred_country_3" className="form-select" value={formData.preferred_country_3 || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }}>
-                          <option value="">Select Country</option>
-                          {countries.length > 0 ? countries.map((country, idx) => (
-                            <option key={idx} value={country}>{country}</option>
-                          )) : (
-                            <>
-                              <option value="USA">USA</option>
-                              <option value="UK">UK</option>
-                              <option value="Canada">Canada</option>
-                              <option value="Australia">Australia</option>
-                              <option value="Germany">Germany</option>
-                              <option value="Other">Other</option>
-                            </>
-                          )}
-                        </select>
-                      </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred Course</label>
-                        <input type="text" name="preferred_course_3" className="form-input" value={formData.preferred_course_3 || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                      </div>
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0, marginTop: '1rem' }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred College / University</label>
-                      <input type="text" name="preferred_college_3" className="form-input" value={formData.preferred_college_3 || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
-                    </div>
-                  </div>
-                  
-                  <h4 style={{ margin: '1rem 0 0 0', fontSize: '0.9rem', color: 'var(--primary-dark)' }}>Finance & Dashboard</h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Source of Finance</label>
-                      <select name="finance_source" className="form-select" value={formData.finance_source || 'Self-funded'} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }}>
-                        <option value="Self-funded">Self-funded</option>
-                        <option value="Education Loan">Education Loan</option>
-                        <option value="Sponsorship">Sponsorship</option>
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Industry Sector</label>
+                      <select name="highest_qualification" className="form-select" value={formData.highest_qualification || 'Petrochemical & Refineries'} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }}>
+                        <option value="Petrochemical & Refineries">Petrochemical & Refineries</option>
+                        <option value="Chemical & Fertilizers">Chemical & Fertilizers</option>
+                        <option value="Power & Energy">Power Generation & Energy</option>
+                        <option value="Heavy Engineering">Heavy Engineering & EPC</option>
+                        <option value="Steel & Metallurgy">Steel & Metal Processing</option>
+                        <option value="Food & Pharma">Food, Dairy & Pharma</option>
+                        <option value="Defense & Aerospace">Defense & Marine</option>
                       </select>
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>General Program Title (Table View)</label>
-                      <input type="text" name="program" className="form-input" value={formData.program || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Annual Procurement Scale</label>
+                      <input type="text" name="passing_year" className="form-input" value={formData.passing_year || ''} onChange={handleInputChange} placeholder="e.g. ₹20 Cr - ₹100 Cr" style={{ backgroundColor: '#f8fafc' }} />
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Agreed Commercial Payment Terms</label>
+                      <input type="text" name="grades_percentage" className="form-input" value={formData.grades_percentage || ''} onChange={handleInputChange} placeholder="e.g. 30% Advance, 70% against Proforma / LC" style={{ backgroundColor: '#f8fafc' }} />
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Enrolled Date</label>
-                      <input type="date" name="enrolled_date" className="form-input" value={formData.enrolled_date || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }} />
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Delivery Site / Port of Discharge</label>
+                      <input type="text" name="english_proficiency" className="form-input" value={formData.english_proficiency || ''} onChange={handleInputChange} placeholder="e.g. Ex-Works Pune / JNPT Port" style={{ backgroundColor: '#f8fafc' }} />
+                    </div>
+                  </div>
+                  
+                  <h4 style={{ margin: '1rem 0 0 0', fontSize: '0.9rem', color: 'var(--primary-dark)' }}>Credit & Contract Profile</h4>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Credit Rating / Payment History</label>
+                      <input type="text" name="parents_occupation" className="form-input" value={formData.parents_occupation || ''} onChange={handleInputChange} placeholder="e.g. CRISIL A+, Prompt Payor" style={{ backgroundColor: '#f8fafc' }} />
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Target Annual Budget (₹)</label>
+                      <input type="text" name="family_annual_income" className="form-input" value={formData.family_annual_income || ''} onChange={handleInputChange} placeholder="e.g. ₹5,00,00,000" style={{ backgroundColor: '#f8fafc' }} />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'requirements' && (
+                <>
+                  <h4 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--primary-dark)' }}>Manufacturing & Product Requirements</h4>
+                  
+                  {/* Primary Requirement */}
+                  <div style={{ padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '1rem', backgroundColor: '#fff' }}>
+                    <h5 style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--text-main)', fontWeight: 600 }}>Primary Equipment Requirement</h5>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preferred Manufacturing Plant</label>
+                        <select name="preferred_country" className="form-select" value={formData.preferred_country || ''} onChange={handleInputChange} style={{ backgroundColor: '#f8fafc' }}>
+                          <option value="Unit 1 - Heavy Fabrication">Unit 1 - Heavy Fabrication</option>
+                          <option value="Unit 2 - CNC Machining">Unit 2 - CNC Precision Machining</option>
+                          <option value="Unit 3 - Heat Exchangers">Unit 3 - Heat Exchangers</option>
+                          <option value="General Fabrication">General Structural Fabrication</option>
+                        </select>
+                      </div>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Equipment / Product Line</label>
+                        <input type="text" name="preferred_course" className="form-input" value={formData.preferred_course || ''} onChange={handleInputChange} placeholder="e.g. Heavy Pressure Vessels 50 Bar" style={{ backgroundColor: '#f8fafc' }} />
+                      </div>
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0, marginTop: '1rem' }}>
+                      <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Order Scope & Quantity</label>
+                      <input type="text" name="preferred_college" className="form-input" value={formData.preferred_college || ''} onChange={handleInputChange} placeholder="e.g. 4 Units / 120 Metric Tons" style={{ backgroundColor: '#f8fafc' }} />
+                    </div>
+                  </div>
+
+                  {/* Secondary Requirement */}
+                  <div style={{ padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '1rem', backgroundColor: '#fff' }}>
+                    <h5 style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--text-main)', fontWeight: 600 }}>Secondary / Spares Requirement (Optional)</h5>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Manufacturing Unit</label>
+                        <input type="text" name="preferred_country_2" className="form-input" value={formData.preferred_country_2 || ''} onChange={handleInputChange} placeholder="e.g. Unit 2" style={{ backgroundColor: '#f8fafc' }} />
+                      </div>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Product Line</label>
+                        <input type="text" name="preferred_course_2" className="form-input" value={formData.preferred_course_2 || ''} onChange={handleInputChange} placeholder="e.g. Tube Bundles / Flanges" style={{ backgroundColor: '#f8fafc' }} />
+                      </div>
                     </div>
                   </div>
                 </>
@@ -376,77 +314,119 @@ export default function StudentFormModal({ student = null, isEditing = false, on
 
               {activeTab === 'documents' && (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <h4 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--primary-dark)' }}>Student Documents</h4>
-                    <button type="button" className="secondary-btn" onClick={handleAddDocument} style={{ padding: '0.25rem 0.75rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <Plus size={14} /> Add Document
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                    <h4 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--primary-dark)' }}>Technical Drawings, RFQs & POs</h4>
+                    <button type="button" className="secondary-btn" onClick={handleAddDocument} style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <Plus size={14} /> Add Drawing / Document
                     </button>
                   </div>
 
+                  {/* Existing Documents */}
                   {existingDocuments.length > 0 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
-                      <h5 style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Previously Uploaded</h5>
-                      {existingDocuments.map((doc) => (
-                        <div key={doc.id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', backgroundColor: '#ffffff', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                          <FileText size={18} color="var(--primary-main)" style={{ marginLeft: '0.5rem' }} />
-                          <div style={{ flex: 1, marginLeft: '0.5rem', fontSize: '0.9rem', fontWeight: 500 }}>
-                            {doc.document_name}
+                    <div style={{ marginBottom: '1.5rem' }}>
+                      <h5 style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>Attached Technical Files</h5>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                        {existingDocuments.map(doc => (
+                          <div key={doc.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.65rem 0.85rem', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <FileText size={16} color="var(--primary-main)" />
+                              <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>{doc.name}</span>
+                            </div>
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                              <a href={`${STORAGE_BASE_URL}/${doc.file_path}`} target="_blank" rel="noopener noreferrer" className="icon-btn" title="Download">
+                                <Download size={14} />
+                              </a>
+                              <button type="button" className="icon-btn delete" onClick={() => handleDeleteExistingDocument(doc.id)} disabled={deletingDocId === doc.id} title="Delete">
+                                {deletingDocId === doc.id ? <Loader2 size={14} className="spin" /> : <Trash2 size={14} />}
+                              </button>
+                            </div>
                           </div>
-                          <a href={`${STORAGE_BASE_URL}/${doc.file_path}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--primary-main)', textDecoration: 'none', fontSize: '0.875rem', fontWeight: 500, marginRight: '1rem' }}>
-                            <Download size={16} />
-                          </a>
-                          <button type="button" onClick={() => handleDeleteExistingDocument(doc.id)} disabled={deletingDocId === doc.id} style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', color: '#ef4444', cursor: 'pointer', padding: '0.4rem', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            {deletingDocId === doc.id ? <Loader2 className="spin" size={16} /> : <Trash2 size={16} />}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  
-                  {documents.length > 0 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                      <h5 style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>New Uploads</h5>
-                      {documents.map((doc, index) => (
-                        <div key={index} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', backgroundColor: '#f8fafc', padding: '0.75rem', borderRadius: '8px', border: '1px dashed var(--border-color)' }}>
-                          <div style={{ flex: 1 }}>
-                            <input type="text" className="form-input" placeholder="Document Name (e.g., Passport)" value={doc.name} onChange={(e) => handleDocumentChange(index, 'name', e.target.value)} required style={{ backgroundColor: 'white' }} />
-                          </div>
-                          <div style={{ flex: 1 }}>
-                            <input type="file" className="form-input" onChange={(e) => handleDocumentChange(index, 'file', e.target.files[0])} required style={{ backgroundColor: 'white', padding: '0.4rem' }} />
-                          </div>
-                          <button type="button" onClick={() => handleRemoveDocument(index)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.5rem' }}>
-                            <Trash2 size={18} />
-                          </button>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   )}
 
-                  {documents.length === 0 && existingDocuments.length === 0 && (
-                    <div style={{ padding: '2rem', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px dashed var(--border-color)', color: 'var(--text-muted)' }}>
-                      No documents added yet. Click the button above to upload.
+                  {/* New Uploads */}
+                  {documents.length > 0 && (
+                    <div>
+                      <h5 style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>New Documents to Upload</h5>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                        {documents.map((doc, idx) => (
+                          <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.75rem', alignItems: 'center', padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
+                            <input 
+                              type="text" 
+                              placeholder="Document Title (e.g. GA Drawing, RFQ)" 
+                              className="form-input" 
+                              value={doc.name} 
+                              onChange={(e) => handleDocumentChange(idx, 'name', e.target.value)} 
+                              style={{ backgroundColor: '#fff', fontSize: '0.85rem' }} 
+                            />
+                            <input 
+                              type="file" 
+                              className="form-input" 
+                              onChange={(e) => handleDocumentChange(idx, 'file', e.target.files[0])} 
+                              style={{ backgroundColor: '#fff', fontSize: '0.85rem' }} 
+                            />
+                            <button type="button" className="icon-btn delete" onClick={() => handleRemoveDocument(idx)}>
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {existingDocuments.length === 0 && documents.length === 0 && (
+                    <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', border: '1px dashed var(--border-color)', borderRadius: '8px' }}>
+                      <FileText size={32} style={{ margin: '0 auto 0.5rem auto', opacity: 0.5 }} />
+                      <p style={{ margin: 0, fontSize: '0.85rem' }}>No engineering drawings or RFQ documents attached yet.</p>
+                      <button type="button" className="secondary-btn" onClick={handleAddDocument} style={{ marginTop: '0.75rem', fontSize: '0.8rem' }}>
+                        Upload First Document
+                      </button>
                     </div>
                   )}
                 </>
               )}
-
             </div>
 
-            <div className="form-actions" style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <button type="button" className="secondary-btn" onClick={onClose}>Cancel</button>
-                {onAddLater && (
-                  <button type="button" className="secondary-btn" onClick={onAddLater} style={{ color: 'var(--primary-main)', borderColor: 'var(--primary-main)' }}>Add Later</button>
-                )}
-              </div>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                {activeTab !== 'personal' && (
-                  <button type="button" className="secondary-btn" onClick={() => setActiveTab(activeTab === 'documents' ? 'study' : activeTab === 'study' ? 'education' : 'personal')}>
+            <div className="form-actions" style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                {activeTab !== 'company' && (
+                  <button 
+                    type="button" 
+                    className="secondary-btn" 
+                    onClick={() => {
+                      if (activeTab === 'commercial') setActiveTab('company');
+                      if (activeTab === 'requirements') setActiveTab('commercial');
+                      if (activeTab === 'documents') setActiveTab('requirements');
+                    }}
+                  >
                     Back
                   </button>
                 )}
-                <button type="submit" className="primary-btn" disabled={isSubmitting} style={{ backgroundColor: 'var(--primary-main)', color: 'white', padding: '0.75rem 1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  {isSubmitting ? <><Loader2 className="spin" size={16} /> {activeTab !== 'documents' ? 'Processing...' : 'Saving...'}</> : (activeTab !== 'documents' ? 'Next' : (isEditing ? 'Save Changes' : 'Save Details'))}
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                <button 
+                  type="button" 
+                  className="secondary-btn" 
+                  onClick={onAddLater || onClose}
+                  style={{ 
+                    color: '#475569', 
+                    backgroundColor: '#f1f5f9',
+                    borderColor: '#cbd5e1'
+                  }}
+                >
+                  Maybe Later
+                </button>
+                <button type="button" className="secondary-btn" onClick={onClose}>Cancel</button>
+                <button type="submit" className="primary-btn" disabled={isSubmitting} style={{ backgroundColor: 'var(--primary-main)', color: 'white', padding: '0.65rem 1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  {isSubmitting ? (
+                    <><Loader2 className="spin" size={16} /> Saving...</>
+                  ) : activeTab === 'documents' ? (
+                    isEditing ? 'Save Changes' : 'Register Account'
+                  ) : (
+                    'Next Step'
+                  )}
                 </button>
               </div>
             </div>

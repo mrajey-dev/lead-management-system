@@ -6,12 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Student extends Model
 {
+    protected $table = 'clients';
     protected $guarded = [];
     protected $with = ['documents'];
 
     public function documents()
     {
-        return $this->hasMany(StudentDocument::class);
+        return $this->hasMany(ClientDocument::class, 'client_id');
     }
 
     public function user()

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lead;
-use App\Models\Student;
+use App\Models\Client;
 use Illuminate\Http\Request;
 
 class LeadController extends Controller
@@ -23,10 +23,12 @@ class LeadController extends Controller
 
         $leads = $query->get();
         $emails = $leads->pluck('email')->filter()->toArray();
-        $students = Student::whereIn('email', $emails)->get()->keyBy('email');
+        $clients = Client::whereIn('email', $emails)->get()->keyBy('email');
 
         foreach ($leads as $lead) {
-            $lead->student = $students->get($lead->email);
+            $client = $clients->get($lead->email);
+            $lead->client = $client;
+            $lead->student = $client; // backward-compat alias
         }
 
         return response()->json($leads);
@@ -60,6 +62,12 @@ class LeadController extends Controller
             return response()->json(['message' => 'Unauthorized to view this lead.'], 403);
         }
 
+        if ($lead->email) {
+            $client = Client::where('email', $lead->email)->first();
+            $lead->client = $client;
+            $lead->student = $client;
+        }
+
         return response()->json($lead->load('user:id,name,username'));
     }
 
@@ -76,14 +84,26 @@ class LeadController extends Controller
         }
 
         $lead->update($data);
+
+        if ($lead->email) {
+            $client = Client::where('email', $lead->email)->first();
+            $lead->client = $client;
+            $lead->student = $client;
+        }
+
         return response()->json($lead->load('user:id,name,username'));
     }
 
     public function destroy(Request $request, Lead $lead)
     {
         $user = $request->user();
-        if ($user && !$user->isSuperAdmin() && $lead->user_id != $user->id) {
+        if ($user && !$user->isSuperAdmin() && $lead->user_id && $lead->user_id != $user->id) {
             return response()->json(['message' => 'Unauthorized to delete this lead.'], 403);
+        }
+
+        // Clean up matching raw_lead if exists
+        if ($lead->email) {
+            \App\Models\RawLead::where('email', $lead->email)->delete();
         }
 
         $lead->delete();

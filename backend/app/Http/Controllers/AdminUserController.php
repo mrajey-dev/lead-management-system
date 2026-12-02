@@ -105,6 +105,17 @@ class AdminUserController extends Controller
             return response()->json(['message' => 'You cannot delete your own super admin account.'], 422);
         }
 
+        // Reassign any owned records to the current Super Admin to prevent foreign key errors
+        $superAdminId = $request->user()->id;
+        \Illuminate\Support\Facades\DB::table('leads')->where('user_id', $user->id)->update(['user_id' => $superAdminId]);
+        \Illuminate\Support\Facades\DB::table('raw_leads')->where('user_id', $user->id)->update(['user_id' => $superAdminId]);
+        \Illuminate\Support\Facades\DB::table('clients')->where('user_id', $user->id)->update(['user_id' => $superAdminId]);
+        \Illuminate\Support\Facades\DB::table('products')->where('user_id', $user->id)->update(['user_id' => $superAdminId]);
+        \Illuminate\Support\Facades\DB::table('plants')->where('user_id', $user->id)->update(['user_id' => $superAdminId]);
+        \Illuminate\Support\Facades\DB::table('personal_access_tokens')
+            ->where('tokenable_id', $user->id)
+            ->delete();
+
         $user->delete();
 
         return response()->json(['message' => 'Admin deleted successfully.']);

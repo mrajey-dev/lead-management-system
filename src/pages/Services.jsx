@@ -1,49 +1,49 @@
 import React, { useState } from 'react';
-import { Plane, GraduationCap, FileCheck, Home, Banknote, Users, X } from 'lucide-react';
+import { Factory, ShieldCheck, Wrench, Settings, Truck, Flame, X } from 'lucide-react';
 
 export default function Services() {
   const [selectedService, setSelectedService] = useState(null);
   const services = [
     {
       id: 1,
-      title: 'Admission Counseling',
-      description: 'Expert guidance to help students choose the right university and program tailored to their career goals and academic background.',
-      icon: <GraduationCap size={24} />,
+      title: 'Custom Metal Fabrication & Welding',
+      description: 'Precision plate bending, shell rolling, and automated SAW / TIG / MIG welding certified under ASME Section IX and IBR standards.',
+      icon: <Factory size={24} />,
       color: 'blue'
     },
     {
       id: 2,
-      title: 'Visa Assistance',
-      description: 'Comprehensive support through the entire student visa application process, ensuring all documentation is accurate and timely.',
-      icon: <FileCheck size={24} />,
+      title: 'NDT & Quality Testing (QA/QC)',
+      description: 'Comprehensive non-destructive testing including Hydrostatic testing up to 350 bar, Radiography (RT), Ultrasonic (UT), and Dye Penetrant inspection.',
+      icon: <ShieldCheck size={24} />,
       color: 'green'
     },
     {
       id: 3,
-      title: 'Test Preparation',
-      description: 'Coaching for standardized tests like IELTS, TOEFL, GRE, and GMAT to help students achieve their required scores.',
-      icon: <Users size={24} />,
+      title: 'Precision CNC Machining & Drilling',
+      description: 'Heavy vertical boring, deep tube sheet drilling, and multi-axis CNC milling for large industrial flanges and custom machine assemblies.',
+      icon: <Settings size={24} />,
       color: 'yellow'
     },
     {
       id: 4,
-      title: 'Travel & Relocation',
-      description: 'Assistance with booking flights, airport pickups, and ensuring a smooth transition to the destination country.',
-      icon: <Plane size={24} />,
+      title: 'Surface Treatment & Epoxy Coating',
+      description: 'Automated grit & shot blasting to Sa 2.5 cleanliness followed by high-build epoxy, polyurethane lining, and hot-dip galvanizing.',
+      icon: <Flame size={24} />,
       color: 'orange'
     },
     {
       id: 5,
-      title: 'Accommodation Support',
-      description: 'Helping students find safe, comfortable, and affordable housing options on or near their university campus.',
-      icon: <Home size={24} />,
+      title: 'Turnkey Rigging & On-Site Erection',
+      description: 'Full on-site mechanical erection, heavy crane rigging, structural piping alignment, and hydro-testing for processing plants and storage terminals.',
+      icon: <Truck size={24} />,
       color: 'blue'
     },
     {
       id: 6,
-      title: 'Scholarship Guidance',
-      description: 'Identifying financial aid opportunities and assisting students in preparing strong scholarship applications.',
-      icon: <Banknote size={24} />,
+      title: 'Preventive Overhaul & AMC Contracts',
+      description: 'Scheduled re-tubing of heat exchangers, vessel relining, gasket replacement, and emergency maintenance support for continuous-process plants.',
+      icon: <Wrench size={24} />,
       color: 'green'
     }
   ];

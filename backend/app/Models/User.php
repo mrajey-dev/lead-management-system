@@ -24,6 +24,10 @@ class User extends Authenticatable
         'name',
         'username',
         'email',
+        'phone',
+        'location',
+        'bio',
+        'avatar',
         'password',
         'role',
     ];
@@ -56,9 +60,24 @@ class User extends Authenticatable
         return $this->role === 'super_admin';
     }
 
+    public function clients()
+    {
+        return $this->hasMany(Client::class);
+    }
+
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    public function plants()
+    {
+        return $this->hasMany(Plant::class);
+    }
+
     public function students()
     {
-        return $this->hasMany(Student::class);
+        return $this->hasMany(Client::class);
     }
 
     public function leads()

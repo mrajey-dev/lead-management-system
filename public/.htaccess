@@ -1,0 +1,23 @@
+<IfModule mod_headers.c>
+    Header always set Access-Control-Allow-Origin "*"
+    Header always set Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+    Header always set Access-Control-Allow-Headers "Accept, Authorization, Content-Type, X-Requested-With, X-XSRF-TOKEN"
+    Header always set Access-Control-Max-Age "86400"
+</IfModule>
+
+Options -MultiViews
+RewriteEngine On
+
+# 1. Direct all /backend/public dynamic requests (like /api/...) to backend/public/index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^backend/public/.*$ backend/public/index.php [L,QSA]
+
+# 2. Allow existing backend files to be served directly
+RewriteCond %{REQUEST_URI} ^/backend/ [NC]
+RewriteRule ^ - [L]
+
+# 3. Frontend SPA Routing
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
